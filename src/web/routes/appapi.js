@@ -98,7 +98,7 @@ module.exports = () => {
       } catch { license = { status: 'unavailable', expires_at: null, type: null }; }
     }
     res.json({ user: { id: uid, username: req.appUser.username, avatar: req.appUser.avatar }, roles,
-      discord_connected: !!member, blacklisted: isBlacklisted(uid), license });
+      discord_connected: !!member, blacklisted: isBlacklisted(uid) || acts.some(a => isBlacklisted(uid, a.hwid)), license });
   }));
 
   /* ---------- Licences : liées au compte Discord ET au HWID ---------- */
