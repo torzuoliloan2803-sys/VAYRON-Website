@@ -165,11 +165,12 @@ module.exports = () => {
   const cache = new Map();
   const licensed = wrap(async (req, res, next) => {
     const uid = req.appUser.user_id;
-    if (isBlacklisted(uid)) { cache.delete(uid); return res.status(403).json({ error: 'blacklisted' }); }
+    const activations = db.prepare('SELECT * FROM app_activations WHERE user_id=?').all(uid);
+    if (isBlacklisted(uid) || activations.some(a => isBlacklisted(uid, a.hwid))) { cache.delete(uid); return res.status(403).json({ error: 'blacklisted' }); }
     const c = cache.get(uid);
     if (c && c.exp > Date.now()) return c.ok ? next() : res.status(403).json({ error: 'license_required' });
     let ok = false;
-    for (const a of db.prepare('SELECT * FROM app_activations WHERE user_id=?').all(uid)) {
+    for (const a of activations) {
       try { const lic = await licenses.getLicense(a.license_key); if (evalLicense(lic, a.hwid, evalOpts).ok && (!lic.discord_id || lic.discord_id === uid)) { ok = true; break; } }
       catch { if (a.last_check && Date.now() - a.last_check < 7 * 864e5) { ok = true; break; } } // Supabase injoignable : période de grâce
     }
