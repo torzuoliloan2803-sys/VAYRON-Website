@@ -92,7 +92,7 @@ module.exports = () => {
         const lic = await licenses.getLicense(a.license_key);
         if (lic) {
           const ev = evalLicense(lic, a.hwid, evalOpts);
-          license = { status: ev.ok ? 'active' : (lic.status || ev.error || 'inactive'), expires_at: lic.expires_at || null, type: lic.type || null };
+          license = { status: ev.ok ? 'active' : (lic.status || ev.error || 'inactive'), expires_at: ev.until ? new Date(ev.until).toISOString() : null, type: lic.type || null };
           if (ev.ok) break;
         }
       } catch { license = { status: 'unavailable', expires_at: null, type: null }; }
