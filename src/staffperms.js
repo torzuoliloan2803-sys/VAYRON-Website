@@ -13,6 +13,7 @@ const PERM_GROUPS = [
   { title: 'Tickets', perms: {
     'tickets.manage': 'Gérer les tickets (ouvrir, ajouter/retirer, rouvrir, supprimer, fermer)', 'tickets.convoke': 'Créer des convocations', 'tickets.transcripts': 'Consulter les transcripts' } },
   { title: 'Événements', perms: { 'giveaways.manage': 'Gérer les giveaways' } },
+  { title: 'Application VAYRON', perms: { 'app.staff': 'Accéder au panel staff de l’application VAYRON' } },
   { title: 'Absences', perms: {
     'absences.view': 'Voir toutes les absences et le calendrier', 'absences.reasons': 'Voir les motifs des absences', 'absences.manage': 'Corriger / clôturer les absences des autres' } },
 ];
