@@ -160,10 +160,10 @@ CREATE TABLE IF NOT EXISTS role_changes (
 -- ---- API de l'application VAYRON OPTIMIZER ----
 CREATE TABLE IF NOT EXISTS app_device_codes (
   device_hash TEXT PRIMARY KEY, user_code TEXT UNIQUE NOT NULL, user_id TEXT, username TEXT, avatar TEXT,
-  status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
+  status TEXT NOT NULL DEFAULT 'pending', hwid TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS app_tokens (
-  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, username TEXT, avatar TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_seen INTEGER
+  token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, username TEXT, avatar TEXT, hwid TEXT, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_seen INTEGER
 );
 CREATE TABLE IF NOT EXISTS app_activations (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, license_key TEXT NOT NULL, hwid TEXT NOT NULL, device_name TEXT,
@@ -204,5 +204,10 @@ CREATE TABLE IF NOT EXISTS app_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, level TEXT, module TEXT, message TEXT, app_version TEXT, created_at INTEGER NOT NULL
 );
 `);
+
+const appDeviceCols = db.prepare('PRAGMA table_info(app_device_codes)').all().map(c => c.name);
+if (!appDeviceCols.includes('hwid')) db.exec('ALTER TABLE app_device_codes ADD COLUMN hwid TEXT');
+const appTokenCols = db.prepare('PRAGMA table_info(app_tokens)').all().map(c => c.name);
+if (!appTokenCols.includes('hwid')) db.exec('ALTER TABLE app_tokens ADD COLUMN hwid TEXT');
 
 module.exports = db;
