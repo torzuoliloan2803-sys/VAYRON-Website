@@ -169,6 +169,19 @@ CREATE TABLE IF NOT EXISTS app_activations (
   id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, license_key TEXT NOT NULL, hwid TEXT NOT NULL, device_name TEXT,
   first_at INTEGER NOT NULL, last_check INTEGER, UNIQUE(user_id, license_key, hwid)
 );
+CREATE TABLE IF NOT EXISTS app_blacklist (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, hwid TEXT, reason TEXT NOT NULL,
+  actor_id TEXT NOT NULL, created_at INTEGER NOT NULL,
+  CHECK(user_id IS NOT NULL OR hwid IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS idx_app_blacklist_user ON app_blacklist(user_id);
+CREATE INDEX IF NOT EXISTS idx_app_blacklist_hwid ON app_blacklist(hwid);
+CREATE TABLE IF NOT EXISTS app_staff_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, username TEXT, avatar TEXT,
+  message TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_app_staff_messages_created ON app_staff_messages(id);
+
 CREATE TABLE IF NOT EXISTS app_optimizations (
   id TEXT PRIMARY KEY, data TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL
 );
