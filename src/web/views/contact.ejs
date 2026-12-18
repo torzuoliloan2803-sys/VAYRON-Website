@@ -1,0 +1,19 @@
+<%- include('partials/header') %>
+<section class="wrap pad two">
+  <div><h1>Contact / Support</h1>
+    <p class="lead">Écrivez-nous depuis ce formulaire : votre message ouvre automatiquement un <b>ticket privé sur notre Discord</b>, avec votre compte. Vous pouvez aussi ouvrir un ticket directement sur le serveur (Support, Achat, Autre).</p>
+    <% if (inviteUrl) { %><a class="btn" href="<%= inviteUrl %>" rel="noopener">Rejoindre le Discord</a><% } %></div>
+  <div class="card pad-s"><h3>Nous écrire</h3>
+    <% if (ticketUrl) { %>
+    <div class="flash">✅ <%= existing ? 'Votre message a été ajouté à votre ticket ouvert.' : 'Votre ticket a été ouvert sur Discord.' %> Notre équipe vous répond là-bas.</div>
+    <a class="btn" href="<%= ticketUrl %>" rel="noopener">Ouvrir mon ticket sur Discord</a>
+    <% } else if (user) { %>
+    <p class="muted small">Votre message ouvrira un ticket privé au nom de <b><%= user.username %></b>. Vous devez être membre de notre serveur Discord.</p>
+    <form method="post" action="/contact" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <label>Sujet<input name="subject" maxlength="100" required></label>
+      <label>Message<textarea name="message" rows="6" maxlength="1500" required></textarea></label>
+      <button class="btn">Envoyer et ouvrir un ticket</button></form>
+    <% } else { %><p class="muted">Connectez-vous avec Discord pour nous écrire.</p><a class="btn" href="/auth/login?next=/contact">Connexion Discord</a><% } %>
+  </div>
+</section>
+<%- include('partials/footer') %>

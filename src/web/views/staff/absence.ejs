@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Absence de <%= a.username %></h1>
+<div class="card pad-s"><p><span class="badge <%= a.state === 'absent' || a.state === 'late' ? 'off' : 'ok' %>"><%= STATE_LABEL[a.state] %></span> du <b><%= a.start_date %></b> au <b><%= a.end_date %></b></p>
+  <p>Motif : <%= a.showReason ? (a.reason || '—') : '🔒 (réservé)' %></p><% if (a.showReason && a.comment) { %><p>Commentaire : <%= a.comment %></p><% } %></div>
+<% if (canEdit && !a.ended_at) { %>
+<form method="post" action="/staff/absences/<%= a.id %>/edit" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Modifier<%= mine ? '' : ' (responsable — journalisé)' %></h3>
+  <div class="two"><label>Du<input type="date" name="start_date" value="<%= a.start_date %>" required></label><label>Au<input type="date" name="end_date" value="<%= a.end_date %>" required></label></div>
+  <label>Motif<input name="reason" maxlength="200" value="<%= a.reason || '' %>"></label><label>Commentaire<input name="comment" maxlength="500" value="<%= a.comment || '' %>"></label><button class="btn sm">Enregistrer</button></form>
+<form method="post" action="/staff/absences/<%= a.id %>/end" class="inline" data-confirm="Terminer cette absence maintenant ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Terminer l’absence</button></form>
+<% } %>
+<div class="card pad-s"><h3>Historique</h3><% events.forEach(e => { %><p class="small"><b><%= e.action %></b> — <%= date(e.created_at) %> — <code><%= e.actor_id %></code> — <span class="muted"><%= e.details %></span></p><% }) %></div>
+</section></div>
+<%- include('../partials/footer') %>

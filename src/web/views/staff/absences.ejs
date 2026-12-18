@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Absences</h1>
+<form method="post" action="/staff/absences" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Déclarer une absence</h3>
+  <div class="two"><label>Du<input type="date" name="start_date" min="<%= today %>" value="<%= today %>" required></label><label>Au (retour prévu le lendemain)<input type="date" name="end_date" min="<%= today %>" required></label></div>
+  <label>Motif (facultatif — visible uniquement par vous et les responsables)<input name="reason" maxlength="200"></label>
+  <label>Commentaire (facultatif)<input name="comment" maxlength="500"></label><button class="btn sm">Déclarer</button></form>
+<% if (all) { %><div class="card pad-s"><h3>Équipe</h3><div class="chips"><% team.forEach(m => { %><a class="chip <%= m.absent ? '' : 'on' %>" href="/staff/absences?staff=<%= m.id %>"><%= m.name %> — <%= m.absent ? 'Absent' : 'Présent' %></a><% }) %></div></div><% } %>
+<form class="filters" method="get"><select name="state"><option value="">Tous les statuts</option><% Object.entries(STATE_LABEL).forEach(([k, l]) => { %><option value="<%= k %>" <%= f.state === k ? 'selected' : '' %>><%= l %></option><% }) %></select><button class="btn ghost sm">Filtrer</button></form>
+<div class="tablewrap card"><table><thead><tr><th>Staff</th><th>Du</th><th>Au</th><th>Statut</th><th>Motif</th><th></th></tr></thead><tbody>
+<% rows.forEach(a => { %><tr><td><%= a.username %></td><td><%= a.start_date %></td><td><%= a.end_date %></td><td><span class="badge <%= a.state === 'absent' || a.state === 'late' ? 'off' : 'ok' %>"><%= STATE_LABEL[a.state] %></span></td>
+  <td><%= a.showReason ? (a.reason || '—') : '🔒' %></td><td><a href="/staff/absences/<%= a.id %>">Ouvrir</a></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="6" class="muted">Aucune absence.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

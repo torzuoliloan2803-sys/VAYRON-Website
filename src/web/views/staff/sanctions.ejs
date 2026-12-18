@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<div class="row"><h1>Historique des sanctions</h1>
+  <% if (can('history.export')) { %><a class="btn ghost sm" href="/staff/sanctions/export.csv?<%= new URLSearchParams(Object.entries(f).filter(([k]) => k !== 'page')).toString() %>">⬇ Export CSV</a><% } %></div>
+<form class="card pad-s filters" method="get">
+  <input name="q" placeholder="Pseudo, ID, motif, code…" value="<%= f.q || '' %>">
+  <select name="type"><option value="">Tous types</option><% TYPES.forEach(t => { %><option value="<%= t %>" <%= f.type === t ? 'selected' : '' %>><%= TYPE_LABEL[t] %></option><% }) %></select>
+  <select name="status"><option value="">Tous statuts</option><% Object.entries(STATUS_LABEL).forEach(([k, l]) => { %><option value="<%= k %>" <%= f.status === k ? 'selected' : '' %>><%= l %></option><% }) %></select>
+  <input name="staff" placeholder="Staff (ID ou pseudo)" value="<%= f.staff || '' %>">
+  <input type="date" name="from" value="<%= f.from || '' %>"><input type="date" name="to" value="<%= f.to || '' %>">
+  <select name="sort"><% [['date','Date'],['type','Type'],['user','Membre'],['staff','Staff'],['status','Statut']].forEach(([k, l]) => { %><option value="<%= k %>" <%= f.sort === k ? 'selected' : '' %>>Trier : <%= l %></option><% }) %></select>
+  <select name="dir"><option value="desc">↓ Décroissant</option><option value="asc" <%= f.dir === 'asc' ? 'selected' : '' %>>↑ Croissant</option></select>
+  <button class="btn sm">Filtrer</button></form>
+<p class="muted small"><%= total %> résultat(s)</p>
+<div class="tablewrap card"><table><thead><tr><th>Date</th><th>Code</th><th>Type</th><th>Membre</th><th>Motif</th><th>Durée / fin</th><th>Staff</th><th>Statut</th></tr></thead><tbody>
+<% rows.forEach(s => { %><tr>
+  <td><%= date(s.created_at) %></td><td><a href="/staff/sanctions/<%= s.code %>"><code><%= s.code %></code></a></td><td><span class="tag"><%= TYPE_LABEL[s.type] || s.type %></span></td>
+  <td><%= s.username || '—' %><br><a class="small" href="/staff/members/<%= s.user_id %>"><%= s.user_id %></a></td>
+  <td class="pre"><%= s.reason.slice(0, 120) %></td>
+  <td><%= s.duration_ms ? formatDuration(s.duration_ms) : '—' %><%= s.expires_at ? ' → ' + date(s.expires_at) : '' %></td>
+  <td><a href="/staff/sanctions?staff=<%= s.moderator_id %>"><%= s.moderator_name || s.moderator_id %></a><br><small class="muted"><%= s.source %></small></td>
+  <td><span class="badge <%= s.status === 'active' ? 'off' : 'ok' %>"><%= STATUS_LABEL[s.status] %></span></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="8" class="muted">Aucune sanction.</td></tr><% } %></tbody></table></div>
+<div class="chips"><% const qs = (p) => '?' + new URLSearchParams({ ...f, page: p }).toString(); %>
+  <% if (page > 1) { %><a class="chip" href="<%= qs(page - 1) %>">← Précédent</a><% } %><span class="chip on">Page <%= page %> / <%= pages %></span><% if (page < pages) { %><a class="chip" href="<%= qs(page + 1) %>">Suivant →</a><% } %></div>
+</section></div>
+<%- include('../partials/footer') %>

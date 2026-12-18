@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Permissions du staff</h1>
+<p class="muted">OWNER et CO-OWNER ont toutes les permissions. Les autres membres du staff (rôles <code>STAFF_ROLE_IDS</code>) n’ont que ce que vous cochez. Chaque action est revérifiée côté serveur.</p>
+<% members.forEach(m => { const own = stored[m.id] || new Set(); %>
+<form method="post" action="/staff/perms/<%= m.id %>" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="row"><h3><%= m.name %> <small class="muted"><%= m.tag %></small></h3><button class="btn sm">Enregistrer</button></div>
+  <div class="permgrid"><% Object.entries(PERMS).forEach(([k, l]) => { %><label class="chk"><input type="checkbox" name="perm" value="<%= k %>" <%= own.has(k) ? 'checked' : '' %>> <%= l %></label><% }) %></div></form>
+<% }) %>
+<% if (!members.length) { %><p class="muted">Aucun membre du staff trouvé (vérifiez STAFF_ROLE_IDS).</p><% } %>
+</section></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Sanction <code><%= s.code %></code></h1>
+<div class="card pad-s">
+  <p><span class="tag"><%= TYPE_LABEL[s.type] || s.type %></span> <span class="badge <%= status === 'active' ? 'off' : 'ok' %>"><%= STATUS_LABEL[status] %></span> <small class="muted">source : <%= s.source %></small></p>
+  <p>Membre : <b><%= s.username || '—' %></b> — <a href="/staff/members/<%= s.user_id %>"><code><%= s.user_id %></code></a></p>
+  <p>Staff : <b><%= s.moderator_name || '—' %></b> — <code><%= s.moderator_id %></code></p>
+  <p>Date : <%= date(s.created_at) %><%= s.duration_ms ? ' · durée ' + formatDuration(s.duration_ms) : '' %><%= s.expires_at ? ' · fin ' + date(s.expires_at) : '' %></p>
+  <p>Motif : <span class="pre"><%= s.reason %></span></p>
+  <% if (s.revoked_at) { %><p class="flash">Levée le <%= date(s.revoked_at) %> par <code><%= s.revoked_by %></code> — <%= s.revoke_reason %></p><% } %>
+</div>
+<% if (canRevoke && !s.revoked_at && !['unban','untimeout'].includes(s.type)) { %>
+<form method="post" action="/staff/sanctions/<%= s.code %>/revoke" class="card pad-s form" data-confirm="Lever cette sanction ?">
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Lever la sanction</h3>
+  <p class="muted small"><%= ['ban','tempban'].includes(s.type) ? 'Le bot débannira le membre.' : s.type === 'timeout' ? 'Le bot lèvera le timeout.' : 'La sanction sera marquée « annulée » dans l’historique (elle n’est jamais supprimée).' %></p>
+  <label>Motif de la levée<input name="reason" maxlength="300"></label>
+  <label class="chk"><input type="checkbox" name="confirm" value="yes" required> Je confirme cette action</label><button class="btn danger sm">Lever la sanction</button></form>
+<% } %>
+<div class="two"><div class="card pad-s"><h3>Historique des modifications</h3>
+  <% events.forEach(e => { %><p class="small"><b><%= e.action %></b> — <%= date(e.created_at) %> — <%= e.actor_id ? '<@' + e.actor_id + '>' : 'système' %><br><span class="muted pre"><%= e.details %></span></p><% }) %></div>
+  <div class="card pad-s"><h3>Exécution (bot Discord)</h3>
+  <% requests.forEach(q => { %><p class="small"><%= q.source %> · <%= q.type %> · <span class="badge <%= q.status === 'ok' ? 'ok' : 'off' %>"><%= q.status %></span> · <%= date(q.created_at) %><%= q.error ? ' — ' + q.error : '' %></p><% }) %>
+  <% if (!requests.length) { %><p class="muted small">Sanction antérieure au suivi des exécutions.</p><% } %></div></div>
+<% if (can('history.manage')) { %><form method="post" action="/staff/sanctions/<%= s.code %>/note" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Ajouter une note interne<input name="note" maxlength="500" required></label><button class="btn ghost sm">Ajouter la note</button></form><% } %>
+</section></div>
+<%- include('../partials/footer') %>

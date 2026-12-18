@@ -1,0 +1,8 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Logs</h1>
+<div class="chips"><a class="chip <%= !cat?'on':'' %>" href="/admin/logs">Tous</a><% cats.forEach(c => { %><a class="chip <%= cat===c?'on':'' %>" href="/admin/logs?cat=<%= c %>"><%= c %></a><% }) %></div>
+<div class="tablewrap card"><table><thead><tr><th>Date</th><th>Catégorie</th><th>Action</th><th>Acteur</th><th>Détails</th></tr></thead><tbody>
+<% logs.forEach(l => { %><tr><td><%= date(l.created_at) %></td><td><span class="tag"><%= l.category %></span></td><td><%= l.action %></td><td><code><%= l.actor_id || '—' %></code></td><td class="pre"><%= l.details %></td></tr><% }) %>
+</tbody></table></div></section></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Licences</h1>
+<% if (err) { %><div class="flash err"><%= err %></div><% } %>
+<form method="post" action="/admin/app/licenses/new" class="card pad-s filters"><input type="hidden" name="_csrf" value="<%= csrf %>"><b>Créer une clé :</b>
+  <select name="type"><% ['one_time','week','month','lifetime'].forEach(t => { %><option value="<%= t %>"><%= TYPES[t] %></option><% }) %></select><input name="discord_id" placeholder="ID Discord du propriétaire (facultatif)"><button class="btn sm">Créer</button></form>
+<form class="filters" method="get"><input name="q" placeholder="Clé ou ID Discord" value="<%= q %>"><button class="btn ghost sm">Rechercher</button></form>
+<div class="tablewrap card"><table><thead><tr><th>Clé</th><th>Type</th><th>Statut</th><th>Propriétaire</th><th>HWID</th><th>Expiration</th><th>Actions</th></tr></thead><tbody>
+<% rows.forEach(l => { %><tr><td><code><%= l.key %></code></td><td><%= TYPES[l.type] %></td><td><span class="badge <%= l.status === 'active' ? 'ok' : 'off' %>"><%= l.status %></span></td>
+<td><%= l.discord_id ? l.discord_id : '—' %></td><td><%= l.hwid ? l.hwid.slice(0, 10) + '…' : 'Non lié' %><%= acts[l.key] ? ' · ' + (acts[l.key].d || 'PC') : '' %></td>
+<td><%= l.type === 'lifetime' ? 'Jamais' : (l.expires_at ? date(Date.parse(l.expires_at)) : '—') %></td>
+<td class="acts"><% [['suspend','Suspendre'],['revoke','Révoquer'],['restore','Réactiver'],['reset-hwid','Reset HWID']].forEach(([op, lab]) => { %>
+  <form method="post" action="/admin/app/licenses/<%= l.key %>/<%= op %>" class="inline" data-confirm="<%= lab %> cette clé ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= lab %></button></form><% }) %>
+  <% if (['week','month'].includes(l.type)) { %><form method="post" action="/admin/app/licenses/<%= l.key %>/renew" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input name="days" value="<%= l.type === 'week' ? 7 : 30 %>" style="width:56px;display:inline"><button class="btn sm">Renouveler (j)</button></form><% } %></td></tr><% }) %>
+<% if (!rows.length && !err) { %><tr><td colspan="7" class="muted">Aucune licence.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

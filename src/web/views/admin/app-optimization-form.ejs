@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1><%= title %></h1>
+<% errs.forEach(e => { %><div class="flash err"><%= e %></div><% }) %>
+<p class="muted small">Seules les actions <b>registry</b>, <b>service</b> et <b>powercfg</b> sont autorisées, avec une liste noire de sécurité (Defender, pare-feu, services critiques…). L’application sauvegarde les valeurs d’origine avant d’appliquer et sait les restaurer.</p>
+<form method="post" action="/admin/app/optimizations" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="isNew" value="<%= isNew ? '1' : '0' %>">
+  <% if (!isNew) { %><input type="hidden" name="id" value="<%= JSON.parse(json || '{}').id %>"><% } %>
+  <label>Définition (JSON)<textarea name="json" rows="26" spellcheck="false" style="font-family:monospace"><%= json %></textarea></label>
+  <div class="row"><a class="btn ghost" href="/admin/app/optimizations">Annuler</a><button class="btn">Valider et enregistrer</button></div></form>
+</section></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,7 @@
+<%- include('partials/header') %>
+<section class="wrap pad"><h1>Boutique</h1>
+  <div class="chips"><a class="chip <%= !cat ? 'on' : '' %>" href="/shop">Tout</a><% cats.forEach(c => { %><a class="chip <%= cat === c ? 'on' : '' %>" href="/shop?cat=<%= encodeURIComponent(c) %>"><%= c %></a><% }) %></div>
+  <% if (!products.length) { %><p class="muted">Aucun produit pour le moment.</p><% } %>
+  <div class="grid3"><% products.forEach(p => { %><%- include('partials/product-card', { p }) %><% }) %></div>
+</section>
+<%- include('partials/footer') %>

@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Staff Discord</h1>
+<div class="card pad-s"><h3>Mon statut</h3>
+  <% if (mine && mine.state !== 'ended') { %><p><span class="badge <%= mine.state === 'absent' ? 'off' : 'ok' %>"><%= STATE_LABEL[mine.state] %></span> du <%= mine.start_date %> au <%= mine.end_date %> — <a href="/staff/absences/<%= mine.id %>">gérer</a></p>
+  <% } else { %><p><span class="badge ok">Présent</span> <a href="/staff/absences">Déclarer une absence</a></p><% } %></div>
+<% if (typeof total !== 'undefined') { %>
+<div class="kpis">
+  <div class="card kpi"><span>Sanctions (total)</span><b><%= total %></b></div>
+  <div class="card kpi"><span>30 derniers jours</span><b><%= last30 %></b></div>
+  <div class="card kpi"><span>Bans actifs</span><b><%= activeBans %></b></div>
+  <div class="card kpi"><span>Absents</span><b><%= absNow %></b><small><%= absSoon %> à venir · <%= absLate %> en retard</small></div>
+</div>
+<div class="card pad-s"><h3>Sanctions — 14 derniers jours</h3>
+  <div class="bars"><% days.forEach(x => { %><div class="bar" title="<%= x.d %> : <%= x.n %>"><i style="height:<%= Math.round(x.n / max * 100) %>%"></i><span><%= x.d %></span></div><% }) %></div></div>
+<div class="two"><div class="card pad-s"><h3>Par type</h3>
+  <% byType.forEach(t => { %><div class="row"><span><%= TYPE_LABEL[t.type] || t.type %></span><b><%= t.n %></b></div><% }) %><% if (!byType.length) { %><p class="muted">Aucune donnée.</p><% } %></div>
+  <div class="card pad-s"><h3>Par membre du staff</h3>
+  <% byStaff.forEach(t => { %><div class="row"><a href="/staff/sanctions?staff=<%= t.id %>"><%= t.name || t.id %></a><b><%= t.n %></b></div><% }) %><% if (!byStaff.length) { %><p class="muted">Aucune donnée.</p><% } %></div></div>
+<p class="muted small">Statistiques calculées uniquement sur les données réellement enregistrées.</p>
+<% } else { %><p class="muted">Vous n’avez pas accès aux statistiques.</p><% } %>
+</section></div>
+<%- include('../partials/footer') %>

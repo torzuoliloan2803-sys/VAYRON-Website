@@ -1,0 +1,11 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Réglages du staff</h1>
+<form method="post" action="/staff/settings" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Notifications d’absences</h3>
+  <p class="muted small">Salon Discord (STAFF_CHANNEL_ID) : <%= channel ? '<#' + channel + '>' : 'non configuré — aucune notification ne sera envoyée' %>. Les motifs ne sont jamais publiés.</p>
+  <label class="chk"><input type="checkbox" name="absence.notify_declare" <%= s.bool('absence.notify_declare') ? 'checked' : '' %>> À la déclaration d’une absence</label>
+  <label class="chk"><input type="checkbox" name="absence.notify_start" <%= s.bool('absence.notify_start') ? 'checked' : '' %>> Au début de l’absence</label>
+  <label class="chk"><input type="checkbox" name="absence.notify_return" <%= s.bool('absence.notify_return') ? 'checked' : '' %>> Quand le retour prévu est dépassé</label>
+  <button class="btn sm">Enregistrer</button></form>
+</section></div>
+<%- include('../partials/footer') %>

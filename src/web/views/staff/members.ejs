@@ -1,0 +1,8 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Membres</h1>
+<form method="get" class="card pad-s filters"><input name="q" placeholder="Pseudo ou ID Discord" value="<%= q %>" required><button class="btn sm">Rechercher</button></form>
+<div class="tablewrap card"><table><tbody><% results.forEach(m => { %><tr><td><%= m.name %></td><td><%= m.tag %></td><td><code><%= m.id %></code></td><td><a href="/staff/members/<%= m.id %>">Ouvrir</a></td></tr><% }) %>
+<% if (q && !results.length) { %><tr><td class="muted">Aucun résultat.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

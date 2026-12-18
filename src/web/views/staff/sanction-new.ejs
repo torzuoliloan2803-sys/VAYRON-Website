@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Appliquer une sanction</h1>
+<form method="post" action="/staff/sanctions" class="card pad-s form" data-confirm="Exécuter cette sanction sur Discord maintenant ?"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Rechercher un membre (pseudo)<input id="memberq" autocomplete="off" placeholder="Tapez au moins 2 lettres…"></label>
+  <div id="memberlist" class="chips"></div>
+  <label>ID Discord du membre<input name="target" id="memberid" required pattern="\d{15,22}" value="<%= f.member || '' %>"></label>
+  <div class="two"><label>Sanction<select name="type"><% types.forEach(t => { %><option value="<%= t %>" <%= f.type === t ? 'selected' : '' %>><%= TYPE_LABEL[t] %></option><% }) %></select></label>
+  <label>Durée (tempban / timeout) : 30m, 12h, 7d, 2w<input name="duration"></label></div>
+  <label>Motif<textarea name="reason" rows="3" maxlength="500" required></textarea></label>
+  <label>Ban : jours de messages à supprimer (0-7)<input type="number" name="purge" min="0" max="7" value="0"></label>
+  <label class="chk"><input type="checkbox" name="confirm" value="yes" required> Je confirme : l’action sera exécutée immédiatement par le bot</label>
+  <button class="btn">Exécuter la sanction</button>
+</form>
+<div class="card pad-s"><h3>Dernières exécutions</h3>
+<% requests.forEach(q => { %><p class="small"><span class="badge <%= q.status === 'ok' ? 'ok' : 'off' %>"><%= q.status %></span> <%= TYPE_LABEL[q.type] || q.type %> → <code><%= q.target_id %></code> · <%= date(q.created_at) %> · <%= q.source %><%= q.error ? ' — ' + q.error : '' %></p><% }) %></div>
+</section></div>
+<%- include('../partials/footer') %>

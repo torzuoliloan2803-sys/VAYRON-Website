@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title ? title + ' · ' : '' %>VAYRON</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head><body>
+<header class="nav"><div class="wrap nav-in">
+  <a class="logo" href="/">VAY<span>RON</span></a>
+  <button class="burger" id="burger" aria-label="Menu">☰</button>
+  <nav id="menu">
+    <a href="/">Accueil</a><a href="/shop">Boutique</a><a href="/faq">FAQ</a><a href="/contact">Support</a>
+    <% if (user) { %>
+      <a href="/orders">Mes commandes</a>
+      <% if (isStaff) { %><a href="/admin" class="staff">Admin</a><% } %><% if (isPanel) { %><a href="/staff" class="staff">Staff Discord</a><% } %>
+      <form method="post" action="/auth/logout" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+        <button class="btn ghost sm"><img class="av" src="<%= avatar(user) %>" alt=""> <%= user.username %> · Quitter</button></form>
+    <% } else { %><a class="btn sm" href="/auth/login">Connexion Discord</a><% } %>
+  </nav>
+</div></header>
+<% if (flash) { %><div class="wrap"><div class="flash"><%= flash %></div></div><% } %>
+<main>

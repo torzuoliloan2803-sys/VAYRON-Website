@@ -1,0 +1,50 @@
+<%- include('partials/header') %>
+<section class="wrap pad narrow">
+  <% if (o.payment_status === 'paid') { %><h1>✅ Merci pour votre achat !</h1>
+  <% } else if (o.payment_status === 'pending' && o.method === 'bank') { %><h1>🏦 En attente de votre virement</h1>
+  <% } else if (o.payment_status === 'pending' && o.method === 'paysafecard') { %><h1>🎫 Paiement paysafecard via ticket</h1>
+  <% } else if (o.payment_status === 'pending') { %><h1>⏳ Paiement en attente</h1><p class="muted">Si vous venez de payer, actualisez la page dans quelques secondes. Paiement non terminé ? <a href="/shop">Recommencez depuis la boutique</a>.</p>
+  <% } else { %><h1>Commande <%= PAY[o.payment_status] || o.payment_status %></h1><% } %>
+  <div class="card pad-s">
+    <p><b><%= o.product_name %></b> — <%= money(o.amount_cents, o.currency) %></p>
+    <p class="muted small">Commande <code><%= o.id %></code> · Réf. <code><%= o.reference %></code> · <%= date(o.created_at) %> · <%= METHOD[o.method] || o.method %></p>
+    <p>Paiement : <span class="badge <%= o.payment_status === 'paid' ? 'ok' : 'off' %>"><%= PAY[o.payment_status] || o.payment_status %></span>
+       Livraison : <span class="badge <%= o.delivery_status === 'delivered' ? 'ok' : 'off' %>"><%= DEL[o.delivery_status] || o.delivery_status %></span></p>
+  </div>
+  <% if (o.method === 'bank' && o.payment_status === 'pending') { %>
+  <div class="card pad-s"><h3>Coordonnées du virement</h3>
+    <p>Bénéficiaire : <b><%= bank.holder %></b></p>
+    <p>IBAN : <code><%= bank.iban %></code></p>
+    <% if (bank.bic) { %><p>BIC : <code><%= bank.bic %></code></p><% } %>
+    <% if (bank.name) { %><p>Banque : <%= bank.name %></p><% } %>
+    <p>Montant : <b><%= money(o.amount_cents, o.currency) %></b></p>
+    <p>Motif <b>obligatoire</b> : <code><%= o.reference %></code></p>
+    <p class="muted small">Votre produit est livré dès que le staff a validé la réception du virement. Pour accélérer, ouvrez un ticket « Achat » sur Discord avec la référence <%= o.reference %>.</p>
+  </div>
+  <% } %>
+  <% if (o.method === 'paysafecard' && o.payment_status === 'pending') { %>
+  <div class="card pad-s"><h3>Comment payer avec paysafecard</h3>
+    <p>Le paiement par paysafecard se fait <b>via un ticket Discord</b> :</p>
+    <p>1. Ouvrez un ticket <b>« Achat »</b> sur notre serveur Discord.<br>2. Indiquez la référence <code><%= o.reference %></code> et le produit.<br>3. Le staff vous explique la marche à suivre dans le ticket privé.</p>
+    <% if (inviteUrl) { %><a class="btn" href="<%= inviteUrl %>" rel="noopener">Ouvrir Discord</a><% } %>
+    <p class="muted small">Votre produit est livré dès que le staff a validé votre paiement. Ne partagez jamais votre code ailleurs que dans votre ticket privé.</p>
+  </div>
+  <% } %>
+  <% if (o.license_type !== 'none') { %>
+  <div class="card pad-s"><h3>🔑 Votre clé de licence</h3>
+    <% if (o.license_key) { %>
+      <pre class="code"><%= o.license_key %></pre>
+      <p class="muted small">Durée : <b><%= LIC[o.license_type] %></b><%= (o.license_type === 'week' || o.license_type === 'month') ? ' (démarre à la première activation)' : '' %>. La clé se lie automatiquement au PC (HWID) du <b>premier appareil</b> qui l’utilise dans l’application : elle ne fonctionnera pas sur un autre PC. Ne la partagez pas.</p>
+    <% } else if (o.payment_status === 'paid') { %><p class="muted">Votre clé est en cours de génération. Actualisez la page dans un instant, ou ouvrez un ticket « Achat ».</p>
+    <% } else { %><p class="muted">Votre clé sera générée dès la validation du paiement.</p><% } %>
+  </div>
+  <% } %>
+  <% if (delivery) { %>
+  <div class="card pad-s"><h3>📦 Votre produit</h3>
+    <% if (delivery.delivery_type === 'link') { %><a class="btn" href="<%= delivery.delivery_content %>" rel="noopener noreferrer">Télécharger / accéder</a>
+    <% } else { %><pre class="code"><%= delivery.delivery_content %></pre><% } %>
+    <p class="muted small">Conservez ce lien pour vous. En cas de problème : ticket Discord « Achat ».</p></div>
+  <% } else if (o.payment_status === 'paid') { %><p class="muted">Votre livraison est en cours de traitement par le staff. Contactez le support si besoin.</p><% } %>
+  <a class="btn ghost" href="/orders">Mes commandes</a>
+</section>
+<%- include('partials/footer') %>

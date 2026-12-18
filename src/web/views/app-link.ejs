@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="wrap pad narrow center"><h1>VAYRON OPTIMIZER</h1>
+<% if (done) { %><div class="card pad-s"><h3>✅ Application connectée</h3><p class="muted">Vous pouvez retourner dans l’application et fermer cette page.</p></div>
+<% } else if (typeof denied !== 'undefined' && denied) { %><div class="card pad-s"><p>Connexion refusée.</p></div>
+<% } else if (code) { %>
+<div class="card pad-s"><p>Autoriser l’application à utiliser le compte Discord <b><%= user.username %></b> ?</p>
+  <p class="muted">Vérifiez que ce code est affiché dans l’application :</p><pre class="code" style="font-size:28px;letter-spacing:4px"><%= code %></pre>
+  <form method="post" action="/app/link" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="code" value="<%= code %>"><button class="btn" name="action" value="approve">Autoriser</button> <button class="btn ghost" name="action" value="deny">Refuser</button></form></div>
+<% } else { %><div class="card pad-s"><p>Ce code est invalide ou expiré. Relancez la connexion depuis l’application.</p></div><% } %>
+</section>
+<%- include('partials/footer') %>

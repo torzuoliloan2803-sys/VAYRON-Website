@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1><img class="av" src="<%= user.displayAvatarURL({ size: 64 }) %>" alt=""> <%= user.tag %></h1>
+<div class="card pad-s"><p>ID : <code><%= user.id %></code> · Compte créé : <%= date(user.createdTimestamp) %></p>
+  <p><%= m ? 'Sur le serveur depuis le ' + date(m.joinedTimestamp) : 'Absent du serveur' %> <% if (banned) { %><span class="badge off">Banni</span><% } %> <% if (timedOut) { %><span class="badge off">En timeout</span><% } %></p>
+  <% if (m) { %><p class="small muted">Rôles : <%= m.roles.cache.filter(r => r.name !== '@everyone').map(r => r.name).join(', ') || '—' %></p><% } %>
+  <% if (['warn','kick','ban','tempban','timeout','unban'].some(t => can('sanctions.' + t))) { %><a class="btn sm" href="/staff/sanctions/new?member=<%= user.id %>">Sanctionner</a><% } %></div>
+<h3>Historique (<%= rows.length %>)</h3>
+<div class="tablewrap card"><table><tbody><% rows.forEach(s => { %><tr><td><%= date(s.created_at) %></td><td><a href="/staff/sanctions/<%= s.code %>"><code><%= s.code %></code></a></td><td><%= TYPE_LABEL[s.type] || s.type %></td><td class="pre"><%= s.reason.slice(0, 100) %></td><td><%= STATUS_LABEL[s.status] %></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td class="muted">Casier vierge.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

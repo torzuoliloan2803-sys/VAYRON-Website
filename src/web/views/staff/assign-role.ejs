@@ -1,0 +1,18 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Attribuer un rôle</h1>
+<p class="muted">Ajoutez ou retirez un rôle Discord à un membre avec son ID et l’ID du rôle. Vous ne pouvez gérer que les rôles situés <b>sous votre rôle le plus élevé</b> et sous celui du bot ; les rôles administrateur et staff sont réservés aux OWNER / CO-OWNER.</p>
+<form method="post" action="/staff/roles/assign" class="card pad-s form" data-confirm="Appliquer ce changement de rôle sur Discord maintenant ?"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Rechercher un membre (pseudo)<input id="memberq" autocomplete="off" placeholder="Tapez au moins 2 lettres…"></label><div id="memberlist" class="chips"></div>
+  <label>ID Discord du membre<input name="member" id="memberid" required pattern="\d{15,22}" value="<%= f.member || '' %>"></label>
+  <label>ID du rôle<input name="role" list="roleslist" required pattern="\d{15,22}" placeholder="Choisissez dans la liste ou collez l’ID">
+    <datalist id="roleslist"><% roles.forEach(x => { %><option value="<%= x.id %>"><%= x.name %></option><% }) %></datalist></label>
+  <div class="two"><label>Action<select name="op"><option value="add">Ajouter le rôle</option><option value="remove">Retirer le rôle</option></select></label>
+    <label>Motif (facultatif)<input name="reason" maxlength="200"></label></div>
+  <label class="chk"><input type="checkbox" name="confirm" value="yes" required> Je confirme : l’action sera exécutée immédiatement par le bot</label>
+  <button class="btn">Appliquer</button></form>
+<div class="card pad-s"><h3>Derniers changements</h3>
+<% changes.forEach(c => { %><p class="small"><span class="badge <%= c.status === 'ok' ? 'ok' : 'off' %>"><%= c.status %></span> <%= c.action === 'add' ? 'Ajout' : 'Retrait' %> de <b><%= c.role_name || c.role_id %></b> → <code><%= c.target_id %></code> · par <code><%= c.actor_id %></code> · <%= date(c.created_at) %><%= c.error ? ' — ' + c.error : '' %></p><% }) %>
+<% if (!changes.length) { %><p class="muted">Aucun changement.</p><% } %></div>
+</section></div>
+<%- include('../partials/footer') %>

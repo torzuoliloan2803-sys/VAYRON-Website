@@ -1,0 +1,10 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<div class="row"><h1>Calendrier — <%= month %></h1><div class="chips"><a class="chip" href="?m=<%= prev %>">←</a><a class="chip" href="?m=<%= today.slice(0, 7) %>">Aujourd’hui</a><a class="chip" href="?m=<%= next %>">→</a></div></div>
+<div class="tablewrap"><table class="cal"><thead><tr><% ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach(d => { %><th><%= d %></th><% }) %></tr></thead><tbody>
+<% weeks.forEach(w => { %><tr><% w.forEach(c => { const here = items.filter(a => a.start_date <= c.date && a.end >= c.date); %>
+  <td class="<%= c.inMonth ? '' : 'out' %> <%= c.date === today ? 'today' : '' %>"><b><%= Number(c.date.slice(8)) %></b>
+  <% here.forEach(a => { %><div class="ev"><a href="/staff/absences/<%= a.id %>"><%= a.username %></a></div><% }) %></td><% }) %></tr><% }) %>
+</tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

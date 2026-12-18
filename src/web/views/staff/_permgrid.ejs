@@ -1,0 +1,5 @@
+<% PERM_GROUPS.forEach(g => { %>
+<details class="permgroup"<%= typeof open !== 'undefined' && open ? ' open' : '' %>><summary><b><%= g.title %></b> <small class="muted">(<%= Object.keys(g.perms).filter(k => own.has(k)).length %>/<%= Object.keys(g.perms).length %>)</small></summary>
+  <div class="permgrid"><% Object.entries(g.perms).forEach(([k, l]) => { %><label class="chk"><input type="checkbox" name="perm" value="<%= k %>" <%= own.has(k) ? 'checked' : '' %>> <%= l %></label><% }) %></div>
+</details>
+<% }) %>

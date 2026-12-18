@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1><%= isNew ? 'Nouveau produit' : 'Modifier : ' + p.name %></h1>
+<% errs.forEach(e => { %><div class="flash err"><%= e %></div><% }) %>
+<form method="post" action="<%= isNew ? '/admin/products' : '/admin/products/' + p.id %>" class="form card pad-s"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Nom<input name="name" maxlength="100" required value="<%= p.name || '' %>"></label>
+  <div class="two"><label>Prix (€)<input name="price" required inputmode="decimal" value="<%= p.price_cents ? (p.price_cents / 100).toFixed(2) : '' %>"></label>
+  <label>Catégorie<input name="category" maxlength="40" value="<%= p.category || 'Optimisation' %>"></label></div>
+  <label>Description courte<textarea name="description" rows="2" maxlength="500"><%= p.description || '' %></textarea></label>
+  <label>Contenu & informations détaillées<textarea name="details" rows="8" maxlength="5000"><%= p.details || '' %></textarea></label>
+  <div class="imgbox">
+    <img id="imgpreview" class="imgprev" alt="" <%= p.image ? '' : 'hidden' %> src="<%= p.image || '' %>">
+    <div>
+      <label>Image du produit — envoyer depuis votre PC (PNG, JPG, WEBP, GIF · 4 Mo max)
+        <input type="file" id="imgfile" accept="image/png,image/jpeg,image/webp,image/gif" data-csrf="<%= csrf %>"></label>
+      <small class="muted" id="imgmsg"></small>
+      <label>…ou coller une URL https://<input name="image" id="imgurl" value="<%= p.image || '' %>"></label>
+    </div>
+  </div>
+  <label>Clé de licence générée à l’achat
+    <select name="license_type">
+      <% [['none','Aucune clé (produit sans licence)'],['one_time','Usage unique'],['week','1 semaine'],['month','1 mois'],['lifetime','À vie']].forEach(([v,l]) => { %>
+        <option value="<%= v %>" <%= (p.license_type || 'none') === v ? 'selected' : '' %>><%= l %></option><% }) %>
+    </select>
+    <small class="muted">La clé est créée dans Supabase dès que l’achat est validée, et se lie au HWID du premier PC qui l’utilise. La durée (semaine / mois) démarre à la première activation.</small></label>
+  <div class="two"><label>Type de livraison<select name="delivery_type"><option value="link" <%= p.delivery_type !== 'text' ? 'selected' : '' %>>Lien de téléchargement</option><option value="text" <%= p.delivery_type === 'text' ? 'selected' : '' %>>Texte (clé, instructions…)</option></select></label>
+  <label class="chk"><input type="checkbox" name="available" <%= p.available ? 'checked' : '' %>> Vente activée</label></div>
+  <label>Contenu livré à l’acheteur (lien ou texte)<textarea name="delivery_content" rows="4" maxlength="5000"><%= p.delivery_content || '' %></textarea></label>
+  <div class="row"><a class="btn ghost" href="/admin/products">Annuler</a><button class="btn">Enregistrer</button></div>
+</form></section></div>
+<%- include('../partials/footer') %>

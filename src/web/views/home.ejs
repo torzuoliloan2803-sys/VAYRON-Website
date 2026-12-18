@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="hero"><div class="wrap">
+  <span class="pill">⚡ Optimisation Windows</span>
+  <h1>Libérez la puissance de <span class="grad">votre PC</span></h1>
+  <p class="lead">Optimisations Windows professionnelles : plus de FPS, moins de latence, un système propre et réactif. Livraison numérique immédiate.</p>
+  <div class="cta"><a class="btn" href="/shop">Découvrir la boutique</a><a class="btn ghost" href="/faq">Comment ça marche ?</a></div>
+  <div class="stats"><div><b><%= sales %></b><span>ventes réalisées</span></div><div><b>24/7</b><span>livraison automatique</span></div><div><b>Discord</b><span>support dédié</span></div></div>
+</div></section>
+<section class="wrap pad"><div class="grid3">
+  <div class="card feat reveal"><h3>⚡ Performances</h3><p class="muted">Des réglages testés pour réduire la latence et stabiliser vos FPS.</p></div>
+  <div class="card feat reveal"><h3>🔒 Sécurisé</h3><p class="muted">Paiement PayPal, virement ou paysafecard via ticket, connexion Discord, aucune donnée bancaire stockée.</p></div>
+  <div class="card feat reveal"><h3>🎫 Support</h3><p class="muted">Un ticket Discord privé et une équipe qui répond rapidement.</p></div>
+</div></section>
+<% if (featured.length) { %><section class="wrap pad"><h2>Produits à la une</h2><div class="grid3"><% featured.forEach(p => { %><%- include('partials/product-card', { p }) %><% }) %></div></section><% } %>
+<%- include('partials/footer') %>

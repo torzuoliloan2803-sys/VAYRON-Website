@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+<section class="wrap pad narrow"><h1>Finaliser la commande</h1>
+  <div class="card pad-s">
+    <div class="row"><div><span class="tag"><%= p.category %></span><h3><%= p.name %></h3><p class="muted"><%= p.description %></p></div><strong class="price xl"><%= money(p.price_cents) %></strong></div>
+    <p class="muted small">Compte : <b><%= user.username %></b> · Produit numérique livré automatiquement après paiement confirmé.</p>
+    <% if (methods.length) { %>
+    <form method="post" action="/checkout/<%= p.slug %>" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <% const desc = { paypal: 'Paiement immédiat via votre compte PayPal ou carte', paysafecard: 'Possible via un ticket Discord « Achat » — validé par le staff', bank: 'Virement SEPA — validé manuellement par le staff (délai 24-72 h)' };
+         methods.forEach((m, i) => { %>
+        <label class="method"><input type="radio" name="method" value="<%= m %>" <%= i === 0 ? 'checked' : '' %>><span><b><%= METHOD[m] %></b><small class="muted"><%= desc[m] %></small></span></label>
+      <% }) %>
+      <button class="btn full">Continuer — <%= money(p.price_cents) %></button>
+    </form>
+    <% } else { %><p class="flash">Aucun mode de paiement n’est configuré pour le moment.</p><% } %>
+    <p class="muted small">Aucune donnée bancaire ni code de paiement n’est stocké sur ce site.</p>
+  </div></section>
+<%- include('partials/footer') %>

@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<div class="row"><h1>Produits</h1><a class="btn sm" href="/admin/products/new">+ Nouveau produit</a></div>
+<div class="tablewrap card"><table><thead><tr><th></th><th>Nom</th><th>Catégorie</th><th>Prix</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
+<% products.forEach(p => { %><tr>
+  <td><% if (p.image) { %><img class="mini" src="<%= p.image %>" alt=""><% } %></td>
+  <td><a href="/product/<%= p.slug %>"><%= p.name %></a></td><td><%= p.category %></td><td><%= money(p.price_cents) %></td>
+  <td><span class="badge <%= p.available ? 'ok' : 'off' %>"><%= p.available ? 'En vente' : 'Désactivé' %></span></td>
+  <td class="acts">
+    <a class="btn ghost sm" href="/admin/products/<%= p.id %>/edit">Modifier</a>
+    <form method="post" action="/admin/products/<%= p.id %>/toggle" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= p.available ? 'Désactiver' : 'Activer' %></button></form>
+    <form method="post" action="/admin/products/<%= p.id %>/delete" class="inline" data-confirm="Supprimer définitivement « <%= p.name %> » ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Supprimer</button></form>
+  </td></tr><% }) %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,8 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Acheteurs</h1>
+<div class="tablewrap card"><table><thead><tr><th>Discord</th><th>ID</th><th>Commandes</th><th>Payées</th><th>Total dépensé</th><th>Dernière commande</th></tr></thead><tbody>
+<% customers.forEach(c => { %><tr><td><%= c.username %></td><td><code><%= c.user_id %></code></td><td><%= c.orders %></td><td><%= c.paid_orders %></td><td><%= money(c.spent) %></td><td><%= date(c.last) %></td></tr><% }) %>
+<% if (!customers.length) { %><tr><td colspan="6" class="muted">Aucun acheteur.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

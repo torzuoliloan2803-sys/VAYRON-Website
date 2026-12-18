@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<section class="wrap pad narrow"><h1>FAQ</h1>
+<% [
+ ['Comment recevoir mon produit ?','Après le paiement, le produit est livré automatiquement sur la page de votre commande (menu « Mes commandes ») et un message vous est envoyé sur Discord.'],
+ ['Quels moyens de paiement ?','Vous pouvez payer par PayPal ou par virement bancaire. Le paiement par paysafecard est aussi possible, via un ticket Discord « Achat ». Virements et paysafecard sont validés manuellement par le staff. Nous ne stockons aucune donnée bancaire ni code de paiement.'],
+ ['Pourquoi me connecter avec Discord ?','Votre compte Discord identifie vos achats et vous donne accès au support personnalisé.'],
+ ['Mon PC est-il compatible ?','Nos optimisations ciblent Windows 10 et 11. Chaque produit détaille sa compatibilité.'],
+ ['Puis-je être remboursé ?','Les produits étant numériques, contactez le support via un ticket Discord : chaque demande est étudiée au cas par cas.'],
+ ['J’ai un problème avec ma commande','Ouvrez un ticket « Achat » sur notre Discord avec votre numéro de commande.'],
+].forEach(([q,a]) => { %><details class="card faq reveal"><summary><%= q %></summary><p class="muted"><%= a %></p></details><% }) %>
+</section>
+<%- include('partials/footer') %>

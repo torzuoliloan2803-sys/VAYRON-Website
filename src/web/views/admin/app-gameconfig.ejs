@@ -1,0 +1,16 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>GameConfig Fortnite</h1>
+<p class="muted">Collez ici <b>votre</b> fichier de configuration. Chaque version est conservée et signée à la distribution. L’application sauvegarde le fichier d’origine du joueur avant d’appliquer la version active, et peut le restaurer. Activer une ancienne version = retour arrière.</p>
+<form method="post" action="/admin/app/gameconfig" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Nouvelle version</h3>
+  <label>Contenu du fichier<textarea name="content" rows="14" spellcheck="false" style="font-family:monospace" required></textarea></label>
+  <label>Notes (changements, compatibilité)<input name="notes" maxlength="300"></label><button class="btn sm">Enregistrer la version</button></form>
+<div class="tablewrap card"><table><thead><tr><th>Version</th><th>Date</th><th>SHA-256</th><th>Taille</th><th>Notes</th><th>État</th><th></th></tr></thead><tbody>
+<% rows.forEach(g => { %><tr><td>v<%= g.version %></td><td><%= date(g.created_at) %></td><td><code><%= g.sha256.slice(0, 12) %>…</code></td><td><%= g.size %> o</td><td><%= g.notes %></td>
+<td><span class="badge <%= g.active ? 'ok' : 'off' %>"><%= g.active ? 'Distribuée' : 'Inactive' %></span></td>
+<td class="acts"><a class="btn ghost sm" href="/admin/app/gameconfig/<%= g.id %>/raw">Télécharger</a>
+<% if (!g.active) { %><form method="post" action="/admin/app/gameconfig/<%= g.id %>/activate" class="inline" data-confirm="Distribuer la version <%= g.version %> à tous les utilisateurs ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">Activer</button></form><% } %></td></tr><% }) %>
+<% if (!rows.length) { %><tr><td colspan="7" class="muted">Aucune version. Aucun GameConfig n’est distribué tant que vous n’en avez pas fourni et activé un.</td></tr><% } %></tbody></table></div>
+<form method="post" action="/admin/app/gameconfig/deactivate" data-confirm="Arrêter la distribution du GameConfig ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Arrêter la distribution</button></form>
+</section></div>
+<%- include('../partials/footer') %>

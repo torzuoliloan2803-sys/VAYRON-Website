@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Rôles du staff</h1>
+<p class="muted">Indiquez l’<b>ID d’un rôle Discord</b>, son titre (Fondateur, Responsable staff, Administrateur, Modérateur, Support…) et cochez ses permissions. Tous les membres qui ont ce rôle obtiennent ces permissions, sur le site <b>et</b> dans les commandes du bot. Les rôles OWNER / CO-OWNER ont toujours tous les droits. Tout membre d’un rôle staff peut déclarer ses absences.</p>
+
+<form method="post" action="/staff/roles" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Ajouter / mettre à jour un rôle staff</h3>
+  <div class="two">
+    <label>ID du rôle Discord<input name="role_id" list="roleslist" required pattern="\d{15,22}" placeholder="ex : 1576729594730381312">
+      <datalist id="roleslist"><% roles.forEach(x => { %><option value="<%= x.id %>"><%= x.name %></option><% }) %></datalist></label>
+    <label>Titre<input name="title" list="titles" maxlength="40" required placeholder="Modérateur, Support, Fondateur…">
+      <datalist id="titles"><% TITLE_PRESETS.forEach(t => { %><option value="<%= t %>"></option><% }) %></datalist></label></div>
+  <div class="two"><label>Niveau d’affichage (0-100, plus haut = plus élevé)<input type="number" name="level" min="0" max="100" value="10"></label>
+    <label>Partir d’un modèle (ajoute ses permissions)<select name="template"><option value="">— Aucun, je coche moi-même —</option><% Object.entries(ROLE_TEMPLATES).forEach(([k, t]) => { %><option value="<%= k %>"><%= t.label %> (<%= t.perms.length %> perm.)</option><% }) %></select></label></div>
+  <%- include('_permgrid', { own: new Set(), open: false }) %>
+  <button class="btn">Enregistrer le rôle</button></form>
+
+<h3>Rôles configurés (<%= rows.length %>)</h3>
+<% rows.forEach(x => { %>
+<form method="post" action="/staff/roles" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><input type="hidden" name="role_id" value="<%= x.role_id %>">
+  <div class="row"><h3><%= x.role ? x.role.name : '⚠️ Rôle introuvable sur le serveur' %> <small class="muted"><code><%= x.role_id %></code> · <%= x.count %> membre(s)</small></h3>
+    <span class="tag"><%= x.title %></span></div>
+  <div class="two"><label>Titre<input name="title" list="titles" value="<%= x.title %>" maxlength="40" required></label><label>Niveau<input type="number" name="level" min="0" max="100" value="<%= x.level %>"></label></div>
+  <%- include('_permgrid', { own: x.perms, open: false }) %>
+  <div class="row"><button class="btn sm">Enregistrer (<%= x.perms.size %> permissions)</button></div></form>
+<form method="post" action="/staff/roles/<%= x.role_id %>/delete" data-confirm="Retirer ce rôle du staff ? (le rôle Discord n’est pas supprimé)"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Retirer « <%= x.title %> » du staff</button></form>
+<% }) %>
+<% if (!rows.length) { %><p class="muted">Aucun rôle configuré. Ajoutez-en un ci-dessus.</p><% } %>
+</section></div>
+<%- include('../partials/footer') %>

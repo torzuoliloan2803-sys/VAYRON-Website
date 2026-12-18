@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>VAYRON OPTIMIZER</h1>
+<% if (!licensesOn) { %><div class="flash err">Supabase n’est pas configuré : licences indisponibles.</div><% } %>
+<div class="kpis">
+  <div class="card kpi"><span>Optimisations</span><b><%= c.opt %></b></div><div class="card kpi"><span>Jeux</span><b><%= c.games %></b></div>
+  <div class="card kpi"><span>Activations</span><b><%= c.act %></b></div><div class="card kpi"><span>Sessions app</span><b><%= c.tokens %></b></div>
+</div>
+<div class="chips"><a class="chip" href="/admin/app/optimizations">Catalogue</a><a class="chip" href="/admin/app/games">Jeux & profils</a><a class="chip" href="/admin/app/gameconfig">GameConfig Fortnite</a><a class="chip" href="/admin/app/releases">Versions</a><a class="chip" href="/admin/app/content">Annonces & réglages</a><a class="chip" href="/admin/app/licenses">Licences</a></div>
+<div class="card pad-s"><h3>Dernières erreurs remontées par l’application</h3>
+<% errors.forEach(e => { %><p class="small"><%= date(e.created_at) %> · v<%= e.app_version %> · <%= e.module %> · <span class="muted"><%= e.message %></span></p><% }) %><% if (!errors.length) { %><p class="muted">Aucune erreur.</p><% } %></div>
+</section></div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Supprimer des messages</h1>
+<p class="muted">Supprime jusqu’à 500 messages récents d’un salon (ou uniquement ceux d’un membre). Discord ne permet pas de supprimer en masse les messages de plus de 14 jours ; les messages épinglés sont conservés. Chaque action est journalisée.</p>
+<form method="post" action="/staff/messages" class="card pad-s form" data-confirm="Supprimer ces messages définitivement ?"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>Salon<select name="channel" required><% channels.forEach(c => { %><option value="<%= c.id %>">#<%= c.name %></option><% }) %></select></label>
+  <div class="two"><label>Nombre de messages (1-500)<input type="number" name="count" min="1" max="500" value="50" required></label>
+    <label>Seulement ceux du membre (ID — facultatif<%= can('messages.clear_member') ? '' : ' : permission requise' %>)<input name="member" pattern="\d{15,22}" id="memberid"></label></div>
+  <label>Chercher un membre (pseudo)<input id="memberq" autocomplete="off"></label><div id="memberlist" class="chips"></div>
+  <label class="chk"><input type="checkbox" name="confirm" value="yes" required> Je confirme la suppression définitive</label>
+  <button class="btn danger">Supprimer les messages</button></form>
+</section></div>
+<%- include('../partials/footer') %>

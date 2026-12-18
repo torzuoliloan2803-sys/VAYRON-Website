@@ -1,0 +1,10 @@
+<article class="card product reveal">
+  <a href="/product/<%= p.slug %>" class="thumb"><% if (p.image) { %><img src="<%= p.image %>" alt="<%= p.name %>" loading="lazy"><% } else { %><div class="ph">VAYRON</div><% } %>
+    <% if (!p.available) { %><span class="badge off">Indisponible</span><% } %></a>
+  <div class="body">
+    <span class="tag"><%= p.category %></span>
+    <h3><a href="/product/<%= p.slug %>"><%= p.name %></a></h3>
+    <p class="muted"><%= p.description %></p>
+    <div class="row"><strong class="price"><%= money(p.price_cents) %></strong><a class="btn sm" href="/product/<%= p.slug %>">Voir</a></div>
+  </div>
+</article>

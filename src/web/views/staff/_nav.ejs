@@ -1,0 +1,13 @@
+<aside class="side card">
+  <b class="muted small">STAFF DISCORD</b>
+  <a href="/staff">📊 Dashboard</a>
+  <% if (can('sanctions.view')) { %><a href="/staff/sanctions">📜 Historique sanctions</a><% } %>
+  <% if (['warn','kick','ban','tempban','timeout','unban'].some(t => can('sanctions.' + t))) { %><a href="/staff/sanctions/new">⚖️ Appliquer une sanction</a><% } %>
+  <% if (can('members.view')) { %><a href="/staff/members">👥 Membres</a><% } %>
+  <a href="/staff/absences">🗓️ Absences</a>
+  <% if (can('absences.view')) { %><a href="/staff/absences/calendar">📅 Calendrier</a><% } %>
+  <% if (can('members.roles')) { %><a href="/staff/roles/assign">🏷️ Attribuer un rôle</a><% } %>
+  <% if (can('messages.clear') || can('messages.clear_member')) { %><a href="/staff/messages">🧹 Supprimer des messages</a><% } %>
+  <% if (can('logs.view')) { %><a href="/staff/logs">🧾 Logs</a><% } %>
+  <% if (panel.isOwner) { %><a href="/staff/roles">🎖️ Rôles du staff</a><a href="/staff/perms">🔐 Permissions</a><a href="/staff/settings">⚙️ Réglages</a><a href="/admin">🛒 Admin boutique</a><% } %>
+</aside>

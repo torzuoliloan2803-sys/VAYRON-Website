@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Dashboard</h1>
+<div class="kpis">
+  <div class="card kpi"><span>Ventes</span><b><%= tot.c %></b></div>
+  <div class="card kpi"><span>Revenus</span><b><%= money(tot.s) %></b></div>
+  <div class="card kpi"><span>30 derniers jours</span><b><%= money(month.s) %></b><small><%= month.c %> vente(s)</small></div>
+  <div class="card kpi"><span>Produits</span><b><%= products.n %></b><small><%= products.a %> en vente</small></div>
+  <div class="card kpi"><span>Acheteurs</span><b><%= customers %></b></div>
+  <div class="card kpi"><span>Paiements à valider</span><b><%= pending %></b></div>
+</div>
+<div class="card pad-s"><h3>Revenus — 14 derniers jours</h3>
+  <div class="bars"><% days.forEach(d => { %><div class="bar" title="<%= d.d %> : <%= money(d.s) %>"><i style="height:<%= Math.round(d.s / max * 100) %>%"></i><span><%= d.d %></span></div><% }) %></div></div>
+<div class="two"><div class="card pad-s"><h3>Dernières commandes</h3>
+  <div class="tablewrap"><table><tbody><% latest.forEach(o => { %><tr><td><%= date(o.created_at) %></td><td><%= o.username %></td><td><%= o.product_name %></td><td><%= money(o.amount_cents, o.currency) %></td><td><%= PAY[o.payment_status] %></td></tr><% }) %>
+  <% if (!latest.length) { %><tr><td class="muted">Aucune commande.</td></tr><% } %></tbody></table></div></div>
+  <div class="card pad-s"><h3>Meilleures ventes</h3>
+  <% top.forEach(t => { %><div class="row"><span><%= t.product_name %></span><b><%= t.c %> · <%= money(t.s) %></b></div><% }) %>
+  <% if (!top.length) { %><p class="muted">Pas encore de ventes.</p><% } %></div></div>
+</section></div>
+<%- include('../partials/footer') %>

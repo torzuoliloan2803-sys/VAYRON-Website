@@ -1,0 +1,13 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Jeux & profils</h1>
+<form method="post" action="/admin/app/games" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3><%= edit ? 'Modifier ' + edit.name : 'Ajouter / mettre à jour un jeu' %></h3>
+  <div class="two"><label>Slug<input name="slug" required value="<%= edit ? edit.slug : '' %>" <%= edit ? 'readonly' : '' %>></label><label>Nom<input name="name" required value="<%= edit ? edit.name : '' %>"></label></div>
+  <label>Processus (.exe, séparés par des virgules)<input name="processes" value="<%= edit ? edit.processes : '' %>"></label>
+  <label>IDs d’optimisations du profil (séparés par des virgules)<input name="optimization_ids" value="<%= edit ? edit.optimization_ids : '' %>"></label>
+  <label>Notes<input name="notes" value="<%= edit ? edit.notes : '' %>"></label>
+  <label class="chk"><input type="checkbox" name="enabled" <%= !edit || edit.enabled ? 'checked' : '' %>> Actif</label><button class="btn sm">Enregistrer</button></form>
+<div class="tablewrap card"><table><thead><tr><th>Jeu</th><th>Processus</th><th>Profil</th><th></th></tr></thead><tbody><% rows.forEach(g => { %><tr><td><%= g.name %><br><small class="muted"><%= g.slug %></small></td><td><%= g.processes %></td><td class="pre"><%= g.optimization_ids.split(',').join('\n') %></td>
+<td class="acts"><a class="btn ghost sm" href="?edit=<%= g.slug %>">Modifier</a><form method="post" action="/admin/app/games/<%= g.slug %>/delete" class="inline" data-confirm="Supprimer ce jeu ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">×</button></form></td></tr><% }) %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

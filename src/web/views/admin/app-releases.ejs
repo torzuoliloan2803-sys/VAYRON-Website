@@ -1,0 +1,15 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Versions & mises à jour</h1>
+<p class="muted small">Hébergez l’installateur (GitHub Releases, Supabase Storage…), puis renseignez l’URL https et le SHA-256 du fichier. Le serveur signe chaque annonce de mise à jour ; l’application vérifie la signature ET le SHA-256 avant d’installer.</p>
+<form method="post" action="/admin/app/releases" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+  <div class="two"><label>Version (x.y.z)<input name="version" required placeholder="1.0.0"></label><label>Canal<select name="channel"><option>stable</option><option>beta</option></select></label></div>
+  <label>URL de téléchargement (https://)<input name="url" required></label>
+  <div class="two"><label>SHA-256<input name="sha256" required pattern="[A-Fa-f0-9]{64}"></label><label>Taille (octets)<input name="size" inputmode="numeric"></label></div>
+  <label>Changelog<textarea name="changelog" rows="4" maxlength="3000"></textarea></label>
+  <label class="chk"><input type="checkbox" name="mandatory"> Mise à jour obligatoire</label><button class="btn sm">Publier</button></form>
+<div class="tablewrap card"><table><thead><tr><th>Version</th><th>Canal</th><th>Date</th><th>Obligatoire</th><th>État</th><th></th></tr></thead><tbody><% rows.forEach(x => { %><tr><td><%= x.version %></td><td><%= x.channel %></td><td><%= date(x.created_at) %></td><td><%= x.mandatory ? 'Oui' : 'Non' %></td>
+<td><span class="badge <%= x.active ? 'ok' : 'off' %>"><%= x.active ? 'Publiée' : 'Retirée' %></span></td>
+<td><form method="post" action="/admin/app/releases/<%= x.id %>/toggle" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= x.active ? 'Retirer' : 'Réactiver' %></button></form></td></tr><% }) %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

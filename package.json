@@ -1,0 +1,25 @@
+{
+  "name": "vayron",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VAYRON \u2014 Bot Discord + boutique + panel staff",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "diagnostic": "node test.js",
+    "test": "node --test test/core.test.js test/integration.test.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "multer": "^2.0.0"
+  }
+}

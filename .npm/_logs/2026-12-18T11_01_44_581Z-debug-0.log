@@ -1,0 +1,18 @@
+0 verbose cli /usr/local/bin/node /usr/local/bin/npm
+1 info using npm@12.2.3
+2 info using node@v24.24.0
+3 silly config load:file:/usr/local/lib/node_modules/npm/npmrc
+4 silly config load:file:/home/container/.npmrc
+5 silly config load:file:/usr/local/etc/npmrc
+6 verbose title npm config set dangerously-allow-all-scripts true
+7 verbose argv "config" "set" "dangerously-allow-all-scripts" "true"
+8 verbose logfile logs-max:10 dir:/home/container/.npm/_logs/2026-12-18T11_01_44_581Z-
+9 verbose logfile /home/container/.npm/_logs/2026-12-18T11_01_44_581Z-debug-0.log
+10 silly logfile done cleaning log files
+11 info config set "dangerously-allow-all-scripts" "true"
+12 verbose cwd /home/container
+13 verbose os Linux 6.12.122+deb13-cloud-amd64
+14 verbose node v24.24.0
+15 verbose npm  v12.2.3
+16 verbose exit 0
+17 info ok

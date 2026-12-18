@@ -1,0 +1,29 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Commandes</h1>
+<div class="chips"><a class="chip <%= !st?'on':'' %>" href="/admin/orders">Toutes</a><% ['pending','paid','failed','expired','refunded'].forEach(s => { %><a class="chip <%= st===s?'on':'' %>" href="/admin/orders?status=<%= s %>"><%= PAY[s] %></a><% }) %></div>
+<div class="tablewrap card"><table><thead><tr><th>Date</th><th>Acheteur</th><th>Produit</th><th>Montant</th><th>Mode / réf.</th><th>Paiement</th><th>Livraison</th><th>Actions</th></tr></thead><tbody>
+<% orders.forEach(o => { %><tr>
+  <td><%= date(o.created_at) %></td><td><%= o.username %><br><small class="muted"><%= o.user_id %><%= o.email ? ' · ' + o.email : '' %></small></td>
+  <td><%= o.product_name %></td><td><%= money(o.amount_cents, o.currency) %></td>
+  <td><%= METHOD[o.method] %><br><code><%= o.reference %></code></td>
+  <td><span class="badge <%= o.payment_status==='paid'?'ok':'off' %>"><%= PAY[o.payment_status] %></span></td>
+  <td><form method="post" action="/admin/orders/<%= o.id %>/delivery" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+    <select name="status" data-autosubmit><% ['pending','delivered','cancelled'].forEach(s => { %><option value="<%= s %>" <%= o.delivery_status===s?'selected':'' %>><%= DEL[s] %></option><% }) %></select></form></td>
+  <td class="acts">
+    <% if (o.payment_status==='pending' || o.payment_status==='failed' || o.payment_status==='expired') { %>
+      <form method="post" action="/admin/orders/<%= o.id %>/validate" class="inline" data-confirm="Confirmer la réception de <%= money(o.amount_cents, o.currency) %> (réf. <%= o.reference %>) et livrer le produit ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">✔ Valider le paiement</button></form>
+    <% } %>
+    <% if (o.payment_status==='pending') { %>
+      <form method="post" action="/admin/orders/<%= o.id %>/reject" class="inline" data-confirm="Rejeter cette commande ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm">Rejeter</button></form>
+    <% } %>
+    <% if (o.payment_status==='paid' && o.license_type !== 'none' && !o.license_key) { %>
+      <form method="post" action="/admin/orders/<%= o.id %>/license" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn sm">🔑 Générer la clé</button></form>
+    <% } %>
+    <% if (o.payment_status==='paid') { %>
+      <form method="post" action="/admin/orders/<%= o.id %>/refunded" class="inline" data-confirm="Marquer cette commande comme remboursée ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">Remboursée</button></form>
+    <% } %>
+  </td>
+</tr><% }) %><% if (!orders.length) { %><tr><td colspan="8" class="muted">Aucune commande.</td></tr><% } %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

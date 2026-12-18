@@ -1,0 +1,12 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<div class="row"><h1>Catalogue (<%= rows.length %>)</h1><a class="btn sm" href="/admin/app/optimizations/new">+ Nouvelle</a></div>
+<form class="filters" method="get"><input name="q" placeholder="Rechercher…" value="<%= q %>"><select name="cat"><option value="">Toutes catégories</option><% CATEGORIES.forEach(c => { %><option <%= cat === c ? 'selected' : '' %>><%= c %></option><% }) %></select><button class="btn ghost sm">Filtrer</button></form>
+<div class="tablewrap card"><table><thead><tr><th>ID</th><th>Nom</th><th>Cat.</th><th>Niveau</th><th>Risque</th><th>Preuve</th><th>État</th><th></th></tr></thead><tbody>
+<% rows.forEach(x => { %><tr><td><code><%= x.id %></code></td><td><%= x.o.name %></td><td><%= x.o.category %></td><td><%= x.o.level %></td><td><%= x.o.risk %></td><td><%= x.o.evidence %></td>
+<td><span class="badge <%= x.enabled ? 'ok' : 'off' %>"><%= x.enabled ? 'Actif' : 'Désactivé' %></span></td>
+<td class="acts"><a class="btn ghost sm" href="/admin/app/optimizations/<%= x.id %>/edit">Modifier</a>
+<form method="post" action="/admin/app/optimizations/<%= x.id %>/toggle" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= x.enabled ? 'Désactiver' : 'Activer' %></button></form>
+<form method="post" action="/admin/app/optimizations/<%= x.id %>/delete" class="inline" data-confirm="Supprimer cette optimisation ?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn danger sm">×</button></form></td></tr><% }) %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>

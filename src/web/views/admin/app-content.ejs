@@ -1,0 +1,14 @@
+<%- include('../partials/header') %>
+<div class="wrap admin pad-s"><%- include('_nav') %><section>
+<h1>Annonces & réglages</h1>
+<form method="post" action="/admin/app/settings" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Réglages de l’application</h3>
+  <label class="chk"><input type="checkbox" name="maintenance" <%= s.bool('app.maintenance') ? 'checked' : '' %>> Mode maintenance (affiche un message dans l’application)</label>
+  <label>Version minimale autorisée<input name="min_version" value="<%= s.get('app.min_version') %>"></label>
+  <label>Modules activés (JSON de booléens, ex : {"bios": true})<input name="modules" value="<%= s.get('app.modules') %>"></label><button class="btn sm">Enregistrer</button></form>
+<form method="post" action="/admin/app/announcements" class="card pad-s form"><input type="hidden" name="_csrf" value="<%= csrf %>"><h3>Nouvelle annonce</h3>
+  <div class="two"><label>Titre<input name="title" required maxlength="100"></label><label>Niveau<select name="level"><option value="info">Info</option><option value="warn">Attention</option><option value="critical">Critique</option></select></label></div>
+  <label>Message<textarea name="body" rows="3" maxlength="1000" required></textarea></label><button class="btn sm">Publier</button></form>
+<div class="tablewrap card"><table><tbody><% ann.forEach(a => { %><tr><td><%= date(a.created_at) %></td><td><b><%= a.title %></b><br><span class="muted"><%= a.body %></span></td><td><%= a.level %></td>
+<td><form method="post" action="/admin/app/announcements/<%= a.id %>/toggle" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn ghost sm"><%= a.active ? 'Masquer' : 'Afficher' %></button></form></td></tr><% }) %></tbody></table></div>
+</section></div>
+<%- include('../partials/footer') %>
