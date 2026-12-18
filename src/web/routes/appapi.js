@@ -14,7 +14,7 @@ const semver = require('../../app/semver');
 const { validateOptimization } = require('../../app/validate');
 const { evalLicense, buildLicensePayload } = require('../../app/license-eval');
 const { log, getClient } = require('../../logger');
-const { hasOwnerRole, permsOfMember } = require('../../permissions');
+const { hasOwnerRole, permsOfMember, invalidateStaffRoles } = require('../../permissions');
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -210,6 +210,32 @@ module.exports = () => {
     else await target.roles.remove(role, 'Gestion depuis VAYRON');
     await log('security', 'Rôle Discord modifié depuis VAYRON', { actor: req.appUser.user_id, details: action + ' ' + role.name + ' à ' + id });
     res.json({ ok: true });
+  }));
+
+  r.get('/staff/permissions/roles', appAuth, staffGuard('app.staff'), (req, res) => {
+    if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
+    res.json({ roles: db.prepare('SELECT role_id,title,perms FROM staff_roles ORDER BY title').all()
+      .map(row => ({ ...row, app_staff: row.perms.split(',').includes('app.staff') })) });
+  });
+
+  r.post('/staff/permissions/roles', appAuth, staffGuard('app.staff'), wrap(async (req, res) => {
+    if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
+    const roleId = String(req.body?.role_id || ''), enabled = req.body?.enabled === true;
+    if (!/^\\d{15,22}$/.test(roleId)) return res.status(400).json({ error: 'invalid_role_id' });
+    const g = guild(), role = await g?.roles.fetch(roleId).catch(() => null);
+    if (!role || role.managed || role.id === g.id) return res.status(404).json({ error: 'role_not_found_or_managed' });
+    const old = db.prepare('SELECT * FROM staff_roles WHERE role_id=?').get(roleId);
+    const perms = new Set(String(old?.perms || '').split(',').filter(Boolean));
+    if (enabled) perms.add('app.staff'); else perms.delete('app.staff');
+    const csv = [...perms].join(',');
+    if (!old && enabled) db.prepare('INSERT INTO staff_roles(role_id,title,level,perms,created_by,created_at,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+      .run(roleId, role.name, 1, csv, req.appUser.user_id, Date.now(), req.appUser.user_id, Date.now());
+    else if (old && csv) db.prepare('UPDATE staff_roles SET title=?,perms=?,updated_by=?,updated_at=? WHERE role_id=?')
+      .run(role.name, csv, req.appUser.user_id, Date.now(), roleId);
+    else if (old) db.prepare('DELETE FROM staff_roles WHERE role_id=?').run(roleId);
+    invalidateStaffRoles();
+    await log('security', 'Permission panel application modifiée', { actor: req.appUser.user_id, details: role.name + ' (' + roleId + ') : ' + (enabled ? 'activée' : 'retirée') });
+    res.json({ ok: true, role_id: roleId, enabled });
   }));
 
   r.get('/staff/blacklist', appAuth, staffGuard('app.staff'), (req, res) => {
