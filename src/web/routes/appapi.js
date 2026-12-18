@@ -253,7 +253,7 @@ module.exports = () => {
   r.post('/staff/blacklist', appAuth, staffGuard('app.staff'), wrap(async (req, res) => {
     if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
     const uid = String(req.body?.user_id || ''), hwid = String(req.body?.hwid || ''), reason = String(req.body?.reason || '').trim().slice(0, 500);
-    if ((!/^\\d{15,22}$/.test(uid) && !HWID_RE.test(hwid)) || !reason) return res.status(400).json({ error: 'invalid_request' });
+    if ((uid && !/^\\d{15,22}$/.test(uid)) || (hwid && !HWID_RE.test(hwid)) || (!uid && !hwid) || !reason) return res.status(400).json({ error: 'invalid_request' });
     if (uid && /^\\d{15,22}$/.test(uid)) {
       const member = await guild()?.members.fetch({ user: uid, force: true }).catch(() => null);
       if (member && hasOwnerRole(member)) return res.status(403).json({ error: 'protected_member' });
