@@ -265,6 +265,7 @@ module.exports = () => {
     const now = Date.now(), actor = req.appUser.user_id, batchId = crypto.randomBytes(16).toString('hex');
     const acts = uid ? db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE user_id=?').all(uid)
       : db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE hwid=?').all(hwid);
+    if (acts.some(a => a.hwid === req.appUser.hwid)) return res.status(403).json({ error: 'cannot_blacklist_own_device' });
     const tx = db.transaction(() => {
       if (uid) db.prepare('INSERT INTO app_blacklist(batch_id,user_id,reason,actor_id,created_at) VALUES(?,?,?,?,?)').run(batchId, uid, reason, actor, now);
       const devices = new Set([...(hwid ? [hwid] : []), ...acts.map(x => x.hwid)]);
