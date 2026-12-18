@@ -13,7 +13,8 @@ const sign = require('../../app/sign');
 const semver = require('../../app/semver');
 const { validateOptimization } = require('../../app/validate');
 const { evalLicense, buildLicensePayload } = require('../../app/license-eval');
-const { log } = require('../../logger');
+const { log, getClient } = require('../../logger');
+const { hasOwnerRole, permsOfMember } = require('../../permissions');
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -24,6 +25,24 @@ module.exports = () => {
   const r = express.Router();
   r.use(express.json({ limit: '100kb' }));
   const lim = (n, ms = 60_000) => rateLimit({ windowMs: ms, limit: n, standardHeaders: true, legacyHeaders: false, message: { error: 'rate_limited' } });
+  const isBlacklisted = (uid, hwid = null) => {
+    if (db.prepare('SELECT 1 FROM app_blacklist WHERE user_id=? LIMIT 1').get(uid)) return true;
+    return !!(hwid && db.prepare('SELECT 1 FROM app_blacklist WHERE hwid=? LIMIT 1').get(hwid));
+  };
+  const guild = () => getClient()?.guilds.cache.get(config.discord.guildId);
+  const loadGuildMember = async (id) => {
+    const g = guild();
+    if (!g) return { g: null, member: null };
+    const member = await g.members.fetch({ user: id, force: true }).catch(() => null);
+    return { g, member };
+  };
+  const staffGuard = (permission = 'app.staff') => wrap(async (req, res, next) => {
+    const { member } = await loadGuildMember(req.appUser.user_id);
+    const perms = permsOfMember(member);
+    if (!member || (!hasOwnerRole(member) && !perms.has(permission))) return res.status(403).json({ error: 'staff_forbidden' });
+    req.staffMember = member; req.staffPerms = perms; req.staffIsOwner = hasOwnerRole(member);
+    next();
+  });
   const sendSigned = (res, obj) => {
     if (!config.app.signingKey) return res.status(503).json({ error: 'signing_not_configured' });
     res.json(sign.signed(config.app.signingKey, obj));
@@ -46,6 +65,7 @@ module.exports = () => {
     if (!row || row.expires_at < Date.now()) return res.json({ status: 'expired' });
     if (row.status === 'denied') { db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash); return res.json({ status: 'denied' }); }
     if (row.status !== 'approved') return res.json({ status: 'pending' });
+    if (isBlacklisted(row.user_id)) { db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash); return res.json({ status: 'blacklisted' }); }
     const token = crypto.randomBytes(32).toString('hex'), now = Date.now(), exp = now + 30 * 864e5;
     db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash);
     db.prepare('INSERT INTO app_tokens(token_hash,user_id,username,avatar,created_at,expires_at,last_seen) VALUES(?,?,?,?,?,?,?)').run(sha(token), row.user_id, row.username, row.avatar, now, exp, now);
@@ -61,7 +81,25 @@ module.exports = () => {
   }
 
   r.post('/auth/logout', appAuth, (req, res) => { db.prepare('DELETE FROM app_tokens WHERE token_hash=?').run(req.tokenHash); res.json({ ok: true }); });
-  r.get('/me', appAuth, (req, res) => res.json({ user: { id: req.appUser.user_id, username: req.appUser.username, avatar: req.appUser.avatar } }));
+  r.get('/me', appAuth, wrap(async (req, res) => {
+    const uid = req.appUser.user_id;
+    const { member } = await loadGuildMember(uid);
+    const roles = member ? member.roles.cache.filter(x => x.id !== member.guild.id).map(x => ({ id: x.id, name: x.name, color: x.hexColor })) : [];
+    const acts = db.prepare('SELECT * FROM app_activations WHERE user_id=? ORDER BY first_at DESC').all(uid);
+    let license = { status: 'inactive', expires_at: null, type: null };
+    for (const a of acts) {
+      try {
+        const lic = await licenses.getLicense(a.license_key);
+        if (lic) {
+          const ev = evalLicense(lic, a.hwid, evalOpts);
+          license = { status: ev.ok ? 'active' : (lic.status || ev.error || 'inactive'), expires_at: lic.expires_at || null, type: lic.type || null };
+          if (ev.ok) break;
+        }
+      } catch { license = { status: 'unavailable', expires_at: null, type: null }; }
+    }
+    res.json({ user: { id: uid, username: req.appUser.username, avatar: req.appUser.avatar }, roles,
+      discord_connected: !!member, blacklisted: isBlacklisted(uid), license });
+  }));
 
   /* ---------- Licences : liées au compte Discord ET au HWID ---------- */
   const evalOpts = { oneTimeHours: config.app.oneTimeHours };
@@ -81,6 +119,7 @@ module.exports = () => {
     const { key, hwid, device_name } = req.body || {};
     if (!licenses.validKey(key) || !HWID_RE.test(String(hwid || ''))) return res.status(400).json({ error: 'invalid_request' });
     const uid = req.appUser.user_id;
+    if (isBlacklisted(uid, hwid)) return res.status(403).json({ error: 'blacklisted' });
     let lic = await licenses.getLicense(key);
     if (!lic) return res.status(404).json({ error: 'invalid_key' });
     if (lic.discord_id && lic.discord_id !== uid) {
@@ -106,6 +145,7 @@ module.exports = () => {
     if (!guardCfg(res)) return;
     const hwid = String((req.body || {}).hwid || '');
     if (!HWID_RE.test(hwid)) return res.status(400).json({ error: 'invalid_request' });
+    if (isBlacklisted(req.appUser.user_id, hwid)) return res.status(403).json({ error: 'blacklisted' });
     const acts = db.prepare('SELECT * FROM app_activations WHERE user_id=? AND hwid=? ORDER BY first_at DESC').all(req.appUser.user_id, hwid);
     if (!acts.length) return res.status(404).json({ error: 'not_activated' });
     let lastErr = 'invalid_key';
@@ -124,7 +164,9 @@ module.exports = () => {
   /* Accès aux contenus réservé aux licences valides (résultat mis en cache 5 min). */
   const cache = new Map();
   const licensed = wrap(async (req, res, next) => {
-    const uid = req.appUser.user_id, c = cache.get(uid);
+    const uid = req.appUser.user_id;
+    if (isBlacklisted(uid)) { cache.delete(uid); return res.status(403).json({ error: 'blacklisted' }); }
+    const c = cache.get(uid);
     if (c && c.exp > Date.now()) return c.ok ? next() : res.status(403).json({ error: 'license_required' });
     let ok = false;
     for (const a of db.prepare('SELECT * FROM app_activations WHERE user_id=?').all(uid)) {
@@ -133,6 +175,91 @@ module.exports = () => {
     }
     cache.set(uid, { ok, exp: Date.now() + 300_000 });
     ok ? next() : res.status(403).json({ error: 'license_required' });
+  });
+
+
+  /* ---------- Panel staff intégré à l'application ---------- */
+  r.get('/staff/access', appAuth, staffGuard('app.staff'), (req, res) => {
+    res.json({ ok: true, owner: req.staffIsOwner, permissions: [...req.staffPerms] });
+  });
+
+  r.get('/staff/users/:id', appAuth, staffGuard('app.staff'), wrap(async (req, res) => {
+    const id = String(req.params.id || '');
+    if (!/^\\d{15,22}$/.test(id)) return res.status(400).json({ error: 'invalid_user_id' });
+    const g = guild();
+    if (!g) return res.status(503).json({ error: 'discord_unavailable' });
+    const member = await g.members.fetch({ user: id, force: true }).catch(() => null);
+    const user = await getClient().users.fetch(id).catch(() => null);
+    if (!user) return res.status(404).json({ error: 'user_not_found' });
+    res.json({ user: { id: id, username: user.username, avatar: user.displayAvatarURL({ size: 128 }) },
+      roles: member ? member.roles.cache.filter(x => x.id !== g.id).map(x => ({ id: x.id, name: x.name, color: x.hexColor })) : [] });
+  }));
+
+  r.post('/staff/users/:id/roles', appAuth, staffGuard('members.roles'), wrap(async (req, res) => {
+    const id = String(req.params.id || ''), roleId = String(req.body?.role_id || ''), action = String(req.body?.action || '');
+    if (!/^\\d{15,22}$/.test(id) || !/^\\d{15,22}$/.test(roleId) || !['add', 'remove'].includes(action)) return res.status(400).json({ error: 'invalid_request' });
+    const g = guild(), bot = g?.members.me;
+    if (!g || !bot) return res.status(503).json({ error: 'discord_unavailable' });
+    const target = await g.members.fetch(id).catch(() => null);
+    const role = await g.roles.fetch(roleId).catch(() => null);
+    if (!target || !role) return res.status(404).json({ error: 'member_or_role_not_found' });
+    if (role.managed || role.id === g.id || role.position >= bot.roles.highest.position) return res.status(403).json({ error: 'role_not_assignable' });
+    if (hasOwnerRole(target) && !req.staffIsOwner) return res.status(403).json({ error: 'protected_member' });
+    if (action === 'add') await target.roles.add(role, 'Gestion depuis VAYRON');
+    else await target.roles.remove(role, 'Gestion depuis VAYRON');
+    await log('security', 'Rôle Discord modifié depuis VAYRON', { actor: req.appUser.user_id, details: action + ' ' + role.name + ' à ' + id });
+    res.json({ ok: true });
+  }));
+
+  r.get('/staff/blacklist', appAuth, staffGuard('app.staff'), (req, res) => {
+    if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
+    res.json({ items: db.prepare('SELECT id,user_id,hwid,reason,actor_id,created_at FROM app_blacklist ORDER BY id DESC LIMIT 300').all() });
+  });
+
+  r.post('/staff/blacklist', appAuth, staffGuard('app.staff'), wrap(async (req, res) => {
+    if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
+    const uid = String(req.body?.user_id || ''), hwid = String(req.body?.hwid || ''), reason = String(req.body?.reason || '').trim().slice(0, 500);
+    if ((!/^\\d{15,22}$/.test(uid) && !HWID_RE.test(hwid)) || !reason) return res.status(400).json({ error: 'invalid_request' });
+    if (uid && /^\\d{15,22}$/.test(uid)) {
+      const member = await guild()?.members.fetch({ user: uid, force: true }).catch(() => null);
+      if (member && hasOwnerRole(member)) return res.status(403).json({ error: 'protected_member' });
+    }
+    const now = Date.now(), actor = req.appUser.user_id;
+    const acts = uid ? db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE user_id=?').all(uid)
+      : db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE hwid=?').all(hwid);
+    const tx = db.transaction(() => {
+      if (uid) db.prepare('INSERT INTO app_blacklist(user_id,reason,actor_id,created_at) VALUES(?,?,?,?)').run(uid, reason, actor, now);
+      const devices = new Set([...(hwid ? [hwid] : []), ...acts.map(x => x.hwid)]);
+      for (const device of devices) db.prepare('INSERT INTO app_blacklist(hwid,reason,actor_id,created_at) VALUES(?,?,?,?)').run(device, reason, actor, now);
+    });
+    tx();
+    const keys = new Set(acts.map(x => x.license_key));
+    if (uid) for (const lic of await licenses.list({ q: uid, limit: 300 }).catch(() => [])) keys.add(lic.key);
+    for (const key of keys) await licenses.revokeLicense(key);
+    cache.delete(uid);
+    await log('security', 'Utilisateur / appareil blacklisté dans VAYRON', { actor: actor, details: 'Compte: ' + (uid || '—') + '; appareils: ' + acts.length + '; licences révoquées: ' + keys.size + '; motif: ' + reason });
+    res.json({ ok: true, revoked_licenses: keys.size, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
+  }));
+
+  r.delete('/staff/blacklist/:id', appAuth, staffGuard('app.staff'), (req, res) => {
+    if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'invalid_id' });
+    db.prepare('DELETE FROM app_blacklist WHERE id=?').run(id);
+    res.json({ ok: true });
+  });
+
+  r.get('/staff/chat', appAuth, staffGuard('app.staff'), (req, res) => {
+    const after = Math.max(0, Number(req.query.after) || 0);
+    res.json({ messages: db.prepare('SELECT id,user_id,username,avatar,message,created_at FROM app_staff_messages WHERE id>? ORDER BY id ASC LIMIT 100').all(after) });
+  });
+
+  r.post('/staff/chat', appAuth, staffGuard('app.staff'), (req, res) => {
+    const message = String(req.body?.message || '').trim().slice(0, 1000);
+    if (!message) return res.status(400).json({ error: 'empty_message' });
+    const result = db.prepare('INSERT INTO app_staff_messages(user_id,username,avatar,message,created_at) VALUES(?,?,?,?,?)')
+      .run(req.appUser.user_id, req.appUser.username, req.appUser.avatar, message, Date.now());
+    res.json({ ok: true, id: Number(result.lastInsertRowid) });
   });
 
   /* ---------- Contenus distribués (signés) ---------- */
