@@ -258,13 +258,13 @@ module.exports = () => {
       const member = await guild()?.members.fetch({ user: uid, force: true }).catch(() => null);
       if (member && hasOwnerRole(member)) return res.status(403).json({ error: 'protected_member' });
     }
-    const now = Date.now(), actor = req.appUser.user_id;
+    const now = Date.now(), actor = req.appUser.user_id, batchId = crypto.randomBytes(16).toString('hex');
     const acts = uid ? db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE user_id=?').all(uid)
       : db.prepare('SELECT DISTINCT hwid,license_key FROM app_activations WHERE hwid=?').all(hwid);
     const tx = db.transaction(() => {
-      if (uid) db.prepare('INSERT INTO app_blacklist(user_id,reason,actor_id,created_at) VALUES(?,?,?,?)').run(uid, reason, actor, now);
+      if (uid) db.prepare('INSERT INTO app_blacklist(batch_id,user_id,reason,actor_id,created_at) VALUES(?,?,?,?,?)').run(batchId, uid, reason, actor, now);
       const devices = new Set([...(hwid ? [hwid] : []), ...acts.map(x => x.hwid)]);
-      for (const device of devices) db.prepare('INSERT INTO app_blacklist(hwid,reason,actor_id,created_at) VALUES(?,?,?,?)').run(device, reason, actor, now);
+      for (const device of devices) db.prepare('INSERT INTO app_blacklist(batch_id,hwid,reason,actor_id,created_at) VALUES(?,?,?,?,?)').run(batchId, device, reason, actor, now);
     });
     tx();
     const keys = new Set(acts.map(x => x.license_key));
@@ -280,7 +280,11 @@ module.exports = () => {
     if (!req.staffIsOwner) return res.status(403).json({ error: 'owner_only' });
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'invalid_id' });
-    db.prepare('DELETE FROM app_blacklist WHERE id=?').run(id);
+    const entry = db.prepare('SELECT batch_id FROM app_blacklist WHERE id=?').get(id);
+    if (!entry) return res.status(404).json({ error: 'entry_not_found' });
+    if (entry.batch_id) db.prepare('DELETE FROM app_blacklist WHERE batch_id=?').run(entry.batch_id);
+    else db.prepare('DELETE FROM app_blacklist WHERE id=?').run(id);
+    cache.clear();
     res.json({ ok: true });
   });
 
