@@ -90,7 +90,7 @@ module.exports = () => {
     const uid = req.appUser.user_id;
     const { member } = await loadGuildMember(uid);
     const roles = member ? member.roles.cache.filter(x => x.id !== member.guild.id).map(x => ({ id: x.id, name: x.name, color: x.hexColor })) : [];
-    const acts = db.prepare('SELECT * FROM app_activations WHERE user_id=? ORDER BY first_at DESC').all(uid);
+    const acts = db.prepare('SELECT * FROM app_activations WHERE user_id=? AND hwid=? ORDER BY first_at DESC').all(uid, req.appUser.hwid);
     let license = { status: 'inactive', expires_at: null, type: null };
     for (const a of acts) {
       try {
@@ -103,7 +103,7 @@ module.exports = () => {
       } catch { license = { status: 'unavailable', expires_at: null, type: null }; }
     }
     res.json({ user: { id: uid, username: req.appUser.username, avatar: req.appUser.avatar }, roles,
-      discord_connected: !!member, blacklisted: isBlacklisted(uid, req.appUser.hwid) || acts.some(a => isBlacklisted(uid, a.hwid)), license });
+      discord_connected: !!member, blacklisted: isBlacklisted(uid, req.appUser.hwid), license });
   }));
 
   /* ---------- Licences : liées au compte Discord ET au HWID ---------- */
