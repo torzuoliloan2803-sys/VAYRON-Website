@@ -271,12 +271,16 @@ module.exports = () => {
     });
     tx();
     const keys = new Set(acts.map(x => x.license_key));
-    if (uid) for (const lic of await licenses.list({ q: uid, limit: 300 }).catch(() => [])) keys.add(lic.key);
+    let licenseLookupFailed = false;
+    if (uid) {
+      try { for (const lic of await licenses.list({ q: uid, limit: 300 })) keys.add(lic.key); }
+      catch { licenseLookupFailed = true; }
+    }
     const revokeResults = await Promise.allSettled([...keys].map(key => licenses.revokeLicense(key)));
-    const revokeFailures = revokeResults.filter(x => x.status === 'rejected').length;
+    const revokeFailures = revokeResults.filter(x => x.status === 'rejected').length + (licenseLookupFailed ? 1 : 0);
     cache.clear();
     await log('security', 'Utilisateur / appareil blacklisté dans VAYRON', { actor: actor, details: 'Compte: ' + (uid || '—') + '; appareils: ' + acts.length + '; licences révoquées: ' + keys.size + '; motif: ' + reason });
-    res.json({ ok: revokeFailures === 0, revoked_licenses: keys.size - revokeFailures, revoke_failures: revokeFailures, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
+    res.json({ ok: revokeFailures === 0, revoked_licenses: revokeResults.filter(x => x.status === 'fulfilled').length, revoke_failures: revokeFailures, license_lookup_failed: licenseLookupFailed, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
   }));
 
   r.delete('/staff/blacklist/:id', appAuth, staffGuard('app.staff'), (req, res) => {
