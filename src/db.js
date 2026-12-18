@@ -170,7 +170,7 @@ CREATE TABLE IF NOT EXISTS app_activations (
   first_at INTEGER NOT NULL, last_check INTEGER, UNIQUE(user_id, license_key, hwid)
 );
 CREATE TABLE IF NOT EXISTS app_blacklist (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, hwid TEXT, reason TEXT NOT NULL,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, batch_id TEXT, user_id TEXT, hwid TEXT, reason TEXT NOT NULL,
   actor_id TEXT NOT NULL, created_at INTEGER NOT NULL,
   CHECK(user_id IS NOT NULL OR hwid IS NOT NULL)
 );
@@ -205,6 +205,8 @@ CREATE TABLE IF NOT EXISTS app_logs (
 );
 `);
 
+const blacklistCols = db.prepare('PRAGMA table_info(app_blacklist)').all().map(c => c.name);
+if (!blacklistCols.includes('batch_id')) db.exec('ALTER TABLE app_blacklist ADD COLUMN batch_id TEXT');
 const appDeviceCols = db.prepare('PRAGMA table_info(app_device_codes)').all().map(c => c.name);
 if (!appDeviceCols.includes('hwid')) db.exec('ALTER TABLE app_device_codes ADD COLUMN hwid TEXT');
 const appTokenCols = db.prepare('PRAGMA table_info(app_tokens)').all().map(c => c.name);
