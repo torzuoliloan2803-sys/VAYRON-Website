@@ -8,7 +8,7 @@ const need = (k) => {
 const opt = (k, d = '') => (process.env[k] || d).trim();
 const list = (k) => opt(k).split(',').map((s) => s.trim()).filter(Boolean);
 const path = require('path');
-const baseUrl = opt('BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
+const baseUrl = opt('BASE_URL', 'http://node.waifly.com:27314').replace(/\/$/, '');
 
 module.exports = {
   isProd: process.env.NODE_ENV === 'production',
@@ -17,7 +17,7 @@ module.exports = {
     token: need('DISCORD_TOKEN'),
     clientId: need('DISCORD_CLIENT_ID'),
     clientSecret: need('DISCORD_CLIENT_SECRET'),
-    guildId: need('GUILD_ID'),
+    guildId: opt('GUILD_ID', '1576721053764292740'),
   },
   roles: {
     owner: opt('OWNER_ROLE_ID', '1576731519924314284'),
@@ -37,7 +37,7 @@ module.exports = {
     order: opt('LOG_ORDER_CHANNEL_ID'),
     panel: opt('LOG_PANEL_CHANNEL_ID'),
   },
-  web: { port: parseInt(opt('PORT', '3000'), 10), baseUrl, redirectUri: `${baseUrl}/auth/callback`, sessionDays: 7 },
+  web: { port: parseInt(opt('PORT', '27314'), 10), baseUrl, redirectUri: `${baseUrl}/auth/callback`, sessionDays: 7 },
   shop: { currency: opt('CURRENCY', 'eur').toLowerCase(), inviteUrl: opt('DISCORD_INVITE_URL') },
   pay: {
     paypal: { clientId: opt('PAYPAL_CLIENT_ID'), secret: opt('PAYPAL_CLIENT_SECRET'), env: opt('PAYPAL_ENV', 'sandbox').toLowerCase() },
