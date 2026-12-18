@@ -36,10 +36,10 @@ module.exports = () => {
     const member = await g.members.fetch({ user: id, force: true }).catch(() => null);
     return { g, member };
   };
-  const staffGuard = (permission = 'app.staff') => wrap(async (req, res, next) => {
+  const staffGuard = (...permissions) => wrap(async (req, res, next) => {
     const { member } = await loadGuildMember(req.appUser.user_id);
     const perms = permsOfMember(member);
-    if (!member || (!hasOwnerRole(member) && !perms.has(permission))) return res.status(403).json({ error: 'staff_forbidden' });
+    if (!member || (!hasOwnerRole(member) && !permissions.every(permission => perms.has(permission)))) return res.status(403).json({ error: 'staff_forbidden' });
     req.staffMember = member; req.staffPerms = perms; req.staffIsOwner = hasOwnerRole(member);
     next();
   });
@@ -195,7 +195,7 @@ module.exports = () => {
       roles: member ? member.roles.cache.filter(x => x.id !== g.id).map(x => ({ id: x.id, name: x.name, color: x.hexColor })) : [] });
   }));
 
-  r.post('/staff/users/:id/roles', appAuth, staffGuard('members.roles'), wrap(async (req, res) => {
+  r.post('/staff/users/:id/roles', appAuth, staffGuard('app.staff', 'members.roles'), wrap(async (req, res) => {
     const id = String(req.params.id || ''), roleId = String(req.body?.role_id || ''), action = String(req.body?.action || '');
     if (!/^\\d{15,22}$/.test(id) || !/^\\d{15,22}$/.test(roleId) || !['add', 'remove'].includes(action)) return res.status(400).json({ error: 'invalid_request' });
     const g = guild(), bot = g?.members.me;
@@ -235,10 +235,11 @@ module.exports = () => {
     tx();
     const keys = new Set(acts.map(x => x.license_key));
     if (uid) for (const lic of await licenses.list({ q: uid, limit: 300 }).catch(() => [])) keys.add(lic.key);
-    for (const key of keys) await licenses.revokeLicense(key);
+    const revokeResults = await Promise.allSettled([...keys].map(key => licenses.revokeLicense(key)));
+    const revokeFailures = revokeResults.filter(x => x.status === 'rejected').length;
     cache.delete(uid);
     await log('security', 'Utilisateur / appareil blacklisté dans VAYRON', { actor: actor, details: 'Compte: ' + (uid || '—') + '; appareils: ' + acts.length + '; licences révoquées: ' + keys.size + '; motif: ' + reason });
-    res.json({ ok: true, revoked_licenses: keys.size, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
+    res.json({ ok: revokeFailures === 0, revoked_licenses: keys.size - revokeFailures, revoke_failures: revokeFailures, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
   }));
 
   r.delete('/staff/blacklist/:id', appAuth, staffGuard('app.staff'), (req, res) => {
