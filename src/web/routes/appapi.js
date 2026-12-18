@@ -50,11 +50,14 @@ module.exports = () => {
 
   /* ---------- Authentification Discord (flux « device ») ---------- */
   r.post('/auth/device/start', lim(20), (req, res) => {
+    const hwid = String(req.body?.hwid || '');
+    if (!HWID_RE.test(hwid)) return res.status(400).json({ error: 'invalid_hwid' });
+    if (isBlacklisted('', hwid)) return res.status(403).json({ error: 'blacklisted' });
     const device = crypto.randomBytes(32).toString('hex');
     const pick = () => Array.from(crypto.randomBytes(4), (b) => ALPHA[b % 32]).join('');
     const userCode = `${pick()}-${pick()}`, now = Date.now();
     db.prepare('DELETE FROM app_device_codes WHERE expires_at < ?').run(now);
-    db.prepare('INSERT INTO app_device_codes(device_hash,user_code,status,created_at,expires_at) VALUES(?,?,?,?,?)').run(sha(device), userCode, 'pending', now, now + 600_000);
+    db.prepare('INSERT INTO app_device_codes(device_hash,user_code,hwid,status,created_at,expires_at) VALUES(?,?,?,?,?,?)').run(sha(device), userCode, hwid, 'pending', now, now + 600_000);
     res.json({ device_code: device, user_code: userCode, verification_url: `${config.web.baseUrl}/app/link?code=${userCode}`, expires_in: 600, interval: 3 });
   });
 
@@ -65,10 +68,10 @@ module.exports = () => {
     if (!row || row.expires_at < Date.now()) return res.json({ status: 'expired' });
     if (row.status === 'denied') { db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash); return res.json({ status: 'denied' }); }
     if (row.status !== 'approved') return res.json({ status: 'pending' });
-    if (isBlacklisted(row.user_id)) { db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash); return res.json({ status: 'blacklisted' }); }
+    if (isBlacklisted(row.user_id, row.hwid)) { db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash); return res.json({ status: 'blacklisted' }); }
     const token = crypto.randomBytes(32).toString('hex'), now = Date.now(), exp = now + 30 * 864e5;
     db.prepare('DELETE FROM app_device_codes WHERE device_hash=?').run(row.device_hash);
-    db.prepare('INSERT INTO app_tokens(token_hash,user_id,username,avatar,created_at,expires_at,last_seen) VALUES(?,?,?,?,?,?,?)').run(sha(token), row.user_id, row.username, row.avatar, now, exp, now);
+    db.prepare('INSERT INTO app_tokens(token_hash,user_id,username,avatar,hwid,created_at,expires_at,last_seen) VALUES(?,?,?,?,?,?,?,?)').run(sha(token), row.user_id, row.username, row.avatar, row.hwid, now, exp, now);
     res.json({ status: 'ok', token, expires_at: exp, user: { id: row.user_id, username: row.username, avatar: row.avatar } });
   });
 
@@ -76,6 +79,8 @@ module.exports = () => {
     const m = /^Bearer ([a-f0-9]{64})$/.exec(req.get('authorization') || '');
     const row = m && db.prepare('SELECT * FROM app_tokens WHERE token_hash=? AND expires_at>?').get(sha(m[1]), Date.now());
     if (!row) return res.status(401).json({ error: 'unauthorized' });
+    if (!HWID_RE.test(String(row.hwid || ''))) return res.status(403).json({ error: 'device_binding_required' });
+    if (isBlacklisted(row.user_id, row.hwid)) return res.status(403).json({ error: 'blacklisted' });
     db.prepare('UPDATE app_tokens SET last_seen=? WHERE token_hash=?').run(Date.now(), row.token_hash);
     req.appUser = row; req.tokenHash = row.token_hash; next();
   }
@@ -98,7 +103,7 @@ module.exports = () => {
       } catch { license = { status: 'unavailable', expires_at: null, type: null }; }
     }
     res.json({ user: { id: uid, username: req.appUser.username, avatar: req.appUser.avatar }, roles,
-      discord_connected: !!member, blacklisted: isBlacklisted(uid) || acts.some(a => isBlacklisted(uid, a.hwid)), license });
+      discord_connected: !!member, blacklisted: isBlacklisted(uid, req.appUser.hwid) || acts.some(a => isBlacklisted(uid, a.hwid)), license });
   }));
 
   /* ---------- Licences : liées au compte Discord ET au HWID ---------- */
@@ -119,6 +124,7 @@ module.exports = () => {
     const { key, hwid, device_name } = req.body || {};
     if (!licenses.validKey(key) || !HWID_RE.test(String(hwid || ''))) return res.status(400).json({ error: 'invalid_request' });
     const uid = req.appUser.user_id;
+    if (req.appUser.hwid !== hwid) return res.status(403).json({ error: 'device_mismatch' });
     if (isBlacklisted(uid, hwid)) return res.status(403).json({ error: 'blacklisted' });
     let lic = await licenses.getLicense(key);
     if (!lic) return res.status(404).json({ error: 'invalid_key' });
@@ -145,6 +151,7 @@ module.exports = () => {
     if (!guardCfg(res)) return;
     const hwid = String((req.body || {}).hwid || '');
     if (!HWID_RE.test(hwid)) return res.status(400).json({ error: 'invalid_request' });
+    if (req.appUser.hwid !== hwid) return res.status(403).json({ error: 'device_mismatch' });
     if (isBlacklisted(req.appUser.user_id, hwid)) return res.status(403).json({ error: 'blacklisted' });
     const acts = db.prepare('SELECT * FROM app_activations WHERE user_id=? AND hwid=? ORDER BY first_at DESC').all(req.appUser.user_id, hwid);
     if (!acts.length) return res.status(404).json({ error: 'not_activated' });
@@ -164,17 +171,17 @@ module.exports = () => {
   /* Accès aux contenus réservé aux licences valides (résultat mis en cache 5 min). */
   const cache = new Map();
   const licensed = wrap(async (req, res, next) => {
-    const uid = req.appUser.user_id;
-    const activations = db.prepare('SELECT * FROM app_activations WHERE user_id=?').all(uid);
-    if (isBlacklisted(uid) || activations.some(a => isBlacklisted(uid, a.hwid))) { cache.delete(uid); return res.status(403).json({ error: 'blacklisted' }); }
-    const c = cache.get(uid);
+    const uid = req.appUser.user_id, hwid = req.appUser.hwid, cacheKey = uid + ':' + hwid;
+    if (isBlacklisted(uid, hwid)) { cache.delete(cacheKey); return res.status(403).json({ error: 'blacklisted' }); }
+    const activations = db.prepare('SELECT * FROM app_activations WHERE user_id=? AND hwid=?').all(uid, hwid);
+    const c = cache.get(cacheKey);
     if (c && c.exp > Date.now()) return c.ok ? next() : res.status(403).json({ error: 'license_required' });
     let ok = false;
     for (const a of activations) {
       try { const lic = await licenses.getLicense(a.license_key); if (evalLicense(lic, a.hwid, evalOpts).ok && (!lic.discord_id || lic.discord_id === uid)) { ok = true; break; } }
       catch { if (a.last_check && Date.now() - a.last_check < 7 * 864e5) { ok = true; break; } } // Supabase injoignable : période de grâce
     }
-    cache.set(uid, { ok, exp: Date.now() + 300_000 });
+    cache.set(cacheKey, { ok, exp: Date.now() + 300_000 });
     ok ? next() : res.status(403).json({ error: 'license_required' });
   });
 
@@ -264,7 +271,7 @@ module.exports = () => {
     if (uid) for (const lic of await licenses.list({ q: uid, limit: 300 }).catch(() => [])) keys.add(lic.key);
     const revokeResults = await Promise.allSettled([...keys].map(key => licenses.revokeLicense(key)));
     const revokeFailures = revokeResults.filter(x => x.status === 'rejected').length;
-    cache.delete(uid);
+    cache.clear();
     await log('security', 'Utilisateur / appareil blacklisté dans VAYRON', { actor: actor, details: 'Compte: ' + (uid || '—') + '; appareils: ' + acts.length + '; licences révoquées: ' + keys.size + '; motif: ' + reason });
     res.json({ ok: revokeFailures === 0, revoked_licenses: keys.size - revokeFailures, revoke_failures: revokeFailures, blocked_devices: new Set(acts.map(x => x.hwid)).size + (hwid ? 1 : 0) });
   }));
