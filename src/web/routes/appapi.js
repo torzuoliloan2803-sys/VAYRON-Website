@@ -212,6 +212,9 @@ module.exports = () => {
     const role = await g.roles.fetch(roleId).catch(() => null);
     if (!target || !role) return res.status(404).json({ error: 'member_or_role_not_found' });
     if (role.managed || role.id === g.id || role.position >= bot.roles.highest.position) return res.status(403).json({ error: 'role_not_assignable' });
+    const configuredRole = db.prepare('SELECT perms FROM staff_roles WHERE role_id=?').get(roleId);
+    const protectedRole = [config.roles.owner, config.roles.coOwner].includes(roleId) || String(configuredRole?.perms || '').split(',').includes('app.staff');
+    if (protectedRole && !req.staffIsOwner) return res.status(403).json({ error: 'protected_role' });
     if (hasOwnerRole(target) && !req.staffIsOwner) return res.status(403).json({ error: 'protected_member' });
     if (action === 'add') await target.roles.add(role, 'Gestion depuis VAYRON');
     else await target.roles.remove(role, 'Gestion depuis VAYRON');
